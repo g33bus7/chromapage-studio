@@ -636,6 +636,8 @@
 
     <!-- 3D Builder Left Controls -->
     <div id="panel3dControls" style="display:none; flex-direction:column; gap:14px;">
+      <button class="btn btn-primary" id="buildFromAlbum3dBtn" style="width:100%; justify-content:center; font-size:13.5px; min-height:42px;" title="Turn any picture from My Album into 3D shapes and models">📚 Build From My Album</button>
+
       <div>
         <p class="sec-title">Add 3D Shapes &amp; Models</p>
         <div class="tool-grid" id="shape3dGrid">
@@ -879,6 +881,38 @@
         <button class="btn btn-primary" id="doneSavePngBtn" type="button">⬇️ Save PNG</button>
         <button class="btn" id="doneNextGalleryBtn" type="button">🖼️ Next Coloring Page</button>
         <button class="btn" id="doneNewDrawBtn" type="button">✏️ New Drawing</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Build 3D From My Album Modal -->
+<div class="modal-backdrop" id="album3dModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>🧊 Build 3D From My Album</h2>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <input type="file" id="photo3dInput" accept="image/*" hidden />
+        <button class="btn" id="pickDevicePhoto3dBtn" type="button">📷 Pick Device Photo</button>
+        <button class="btn" id="closeAlbum3dBtn" type="button">✕ Close</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; background:var(--bg); padding:10px 14px; border-radius:12px; border:1px solid var(--border);">
+        <div class="palette-tabs" id="build3dStyleTabs" style="margin:0;">
+          <button class="pal-tab active" data-bstyle="standing" type="button">🧱 Standing 3D Sculpture</button>
+          <button class="pal-tab" data-bstyle="flat" type="button">🗺️ Flat 3D Floor Map</button>
+        </div>
+        <label class="toggle-row" style="font-size:12.5px;">
+          <span>✨ Add Matching 3D Models</span>
+          <input type="checkbox" id="addMatchingModels3d" checked />
+        </label>
+      </div>
+      <div class="gallery-grid" id="album3dGrid"></div>
+      <div class="empty-state" id="album3dEmpty" style="display:none;">
+        <div style="font-size:38px; margin-bottom:10px;">📚</div>
+        <div style="font-weight:700; color:var(--ink); margin-bottom:4px;">No photos in My Album yet</div>
+        <div>Color or draw a picture first (or tap <strong>📷 Pick Device Photo</strong> above) to build it in 3D!</div>
       </div>
     </div>
   </div>
@@ -2807,6 +2841,70 @@
     startBlankDrawing();
   };
 
+  // ---------- Build 3D From My Album Picker ----------
+  let build3dStyle = 'standing';
+  document.querySelectorAll('#build3dStyleTabs .pal-tab').forEach((btn) => {
+    btn.onclick = () => {
+      build3dStyle = btn.dataset.bstyle;
+      document.querySelectorAll('#build3dStyleTabs .pal-tab').forEach((b) => b.classList.toggle('active', b === btn));
+    };
+  });
+
+  async function openAlbum3DPicker() {
+    const items = await dbGetAll();
+    const grid = document.getElementById('album3dGrid');
+    const empty = document.getElementById('album3dEmpty');
+    grid.innerHTML = '';
+    if (!items.length) {
+      empty.style.display = 'block';
+    } else {
+      empty.style.display = 'none';
+      items.forEach((item) => {
+        const card = document.createElement('div');
+        card.className = 'gal-card';
+        card.innerHTML = `
+          <div class="gal-thumb">
+            <img src="${item.thumbData}" alt="${item.title}"/>
+            ${item.completed ? '<span class="done-badge">✅ Done</span>' : ''}
+          </div>
+          <div class="gal-meta"><span>${item.title}</span><span>🧊 Build</span></div>
+        `;
+        card.onclick = () => {
+          document.getElementById('album3dModal').classList.remove('open');
+          if (window.Chroma3D) {
+            const addModels = document.getElementById('addMatchingModels3d').checked;
+            window.Chroma3D.buildFromImage(item.thumbData, item.title || '', build3dStyle, addModels);
+          }
+        };
+        grid.appendChild(card);
+      });
+    }
+    document.getElementById('leftPanel').classList.remove('open');
+    document.getElementById('album3dModal').classList.add('open');
+  }
+
+  document.getElementById('buildFromAlbum3dBtn').onclick = openAlbum3DPicker;
+  document.getElementById('closeAlbum3dBtn').onclick = () => {
+    document.getElementById('album3dModal').classList.remove('open');
+  };
+  document.getElementById('pickDevicePhoto3dBtn').onclick = () => {
+    document.getElementById('photo3dInput').click();
+  };
+  document.getElementById('photo3dInput').onchange = (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file || !file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      document.getElementById('album3dModal').classList.remove('open');
+      if (window.Chroma3D) {
+        const addModels = document.getElementById('addMatchingModels3d').checked;
+        window.Chroma3D.buildFromImage(reader.result, file.name || 'Photo', build3dStyle, addModels);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   // ---------- Init ----------
   renderPalettes();
   renderGallery();
@@ -3358,6 +3456,108 @@ document.getElementById('resetCam3dBtn').onclick = () => {
   controls.update();
 };
 
+function pickMatchingModelsForTitle(title) {
+  const t = (title || '').toLowerCase();
+  if (/t-?rex|dino|jurassic|volcano|raptor/.test(t)) return ['trex', 'pine', 'cactus'];
+  if (/cat|samurai|tiger|panther|lion/.test(t)) return ['cat', 'knight', 'pine'];
+  if (/dog|wolf|bear|camp/.test(t)) return ['dog', 'pine', 'oak'];
+  if (/reef|koi|fish|shark|sub|ocean|whale|kraken|atlantis/.test(t)) return ['fish', 'gem', 'fish'];
+  if (/space|rocket|ufo|astro|alien|galaxy/.test(t)) return ['rocket', 'astronaut', 'robot'];
+  if (/robot|cyber|mech|neon|alley/.test(t)) return ['robot', 'car', 'gem'];
+  if (/house|cabin|castle|fortress|mansion|diner|treehouse|village|mushroom/.test(t)) return ['house', 'oak', 'flower'];
+  if (/car|train|moto|race|ship|pirate|airship/.test(t)) return ['car', 'person', 'pine'];
+  if (/desert|oasis|canyon/.test(t)) return ['cactus', 'house', 'cactus'];
+  return ['oak', 'flower', 'person'];
+}
+
+function buildFromImage(imgUrl, title = '', mode = 'standing', addModels = true) {
+  init3D();
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    clearAll3DShapes();
+
+    const cols = 20, rows = 15;
+    const off = document.createElement('canvas');
+    off.width = cols; off.height = rows;
+    const octx = off.getContext('2d', { willReadFrequently: true });
+    octx.fillStyle = '#ffffff';
+    octx.fillRect(0, 0, cols, rows);
+    octx.drawImage(img, 0, 0, cols, rows);
+    const data = octx.getImageData(0, 0, cols, rows).data;
+
+    // Count colored vs dark pixels so both colored artworks and line drawings build nicely
+    const cells = [];
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const i = (r * cols + c) * 4;
+        const R = data[i], G = data[i + 1], B = data[i + 2], A = data[i + 3];
+        if (A < 40) continue;
+        // Skip pure white background
+        if (R > 236 && G > 236 && B > 236) continue;
+        const hex = '#' + [R, G, B].map((v) => v.toString(16).padStart(2, '0')).join('');
+        const lum = (0.299 * R + 0.587 * G + 0.114 * B) / 255;
+        cells.push({ r, c, hex, lum });
+      }
+    }
+
+    const step = 0.52;
+    const sharedBox = new THREE.BoxGeometry(step * 0.96, step * 0.96, step * 0.96);
+
+    cells.forEach(({ r, c, hex, lum }) => {
+      const mat = createMaterial(hex, currentMatKind);
+      const mesh = new THREE.Mesh(sharedBox, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      const depthBoost = 0.85 + (1 - lum) * 0.85;
+
+      const x = (c - (cols - 1) / 2) * step;
+      if (mode === 'flat') {
+        const z = (r - (rows - 1) / 2) * step;
+        const h = step * depthBoost;
+        mesh.scale.set(1, depthBoost, 1);
+        mesh.position.set(x, h / 2, z);
+      } else {
+        const y = (rows - 1 - r) * step + step * 0.5;
+        mesh.scale.set(1, 1, depthBoost);
+        mesh.position.set(x, y, -1.6);
+      }
+
+      mesh.userData = { type: 'cube', label: '3D Block', colorHex: hex, matKind: currentMatKind, primaryColor: true };
+      scene.add(mesh);
+      shapes.push(mesh);
+    });
+
+    // Place matching 3D Models in front / beside the sculpture!
+    if (addModels) {
+      const picks = pickMatchingModelsForTitle(title);
+      const offsets = mode === 'flat'
+        ? [[-5.6, 0, 2.2], [5.6, 0, 2.2], [0, 0, 4.6]]
+        : [[-3.4, 0, 1.4], [3.4, 0, 1.4], [0, 0, 2.4]];
+      picks.forEach((modelType, idx) => {
+        const [mx, my, mz] = offsets[idx % offsets.length];
+        const { obj, baseY } = buildObject3D(modelType, currentColor, currentMatKind);
+        obj.position.set(mx, my + baseY, mz);
+        scene.add(obj);
+        shapes.push(obj);
+      });
+    }
+
+    // Frame camera nicely on the new 3D creation
+    if (mode === 'flat') {
+      camera.position.set(0, 11.5, 11.5);
+      controls.target.set(0, 0.5, 0);
+    } else {
+      camera.position.set(0, 6.2, 13.2);
+      controls.target.set(0, 3.4, -0.4);
+    }
+    controls.update();
+    selectShape(null);
+    selPill.textContent = `Built "${title || 'Album Photo'}" in 3D (${shapes.length} shapes & models)!`;
+  };
+  img.src = imgUrl;
+}
+
 window.Chroma3D = {
   enter(hex) {
     if (hex) currentColor = hex;
@@ -3390,6 +3590,7 @@ window.Chroma3D = {
   clearAll() {
     clearAll3DShapes();
   },
+  buildFromImage,
   captureDataUrl() {
     if (!renderer || !scene || !camera) return '';
     const wasVisible = boxHelper.visible;
