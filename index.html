@@ -766,20 +766,13 @@
         state.dirty = false;
         setTool('fill');
         fitToStage();
-        showHint('🎨 Back to coloring! Your drawing was saved to My Album', 2800);
+        showHint('🎨 Back to coloring mode!', 2200);
         return;
       }
-      setTool('fill');
-      document.getElementById('galleryModal').classList.add('open');
-      return;
+      state.currentSourceType = 'gallery';
     }
-    // Already on a coloring page: switch to Fill tool if using a drawing tool, else open Gallery
-    if (['ink', 'pencil', 'shape-line', 'shape-circle', 'shape-rect', 'pan'].includes(state.tool)) {
-      setTool('fill');
-      showHint('🎨 Coloring mode active!', 2000);
-    } else {
-      document.getElementById('galleryModal').classList.add('open');
-    }
+    setTool('fill');
+    showHint('🎨 Coloring mode active!', 2000);
   }
 
   // ---------- Load Gallery Raster Coloring Page ----------
