@@ -419,6 +419,40 @@
     width: 22px; height: 22px; border-radius: 50%; cursor: pointer;
     font-size: 11px; font-weight: 700; display: grid; place-items: center;
   }
+
+  /* Done Button & Showcase Modal */
+  .btn-done {
+    background: #2f8f5b; color: #fff; border-color: #2f8f5b;
+  }
+  .btn-done:hover { background: #25764a; border-color: #25764a; }
+  .done-modal { max-width: 600px; }
+  .done-body {
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+    padding: 18px 20px 22px;
+  }
+  .done-preview {
+    width: 100%; border-radius: 14px; border: 2px solid var(--border);
+    box-shadow: var(--shadow-md); background: #fff; overflow: hidden;
+  }
+  .done-preview img { width: 100%; height: auto; display: block; }
+  .done-title-row {
+    width: 100%; display: flex; align-items: center; gap: 8px;
+  }
+  .done-title-input {
+    flex: 1; font-family: 'Fraunces', serif; font-size: 17px; font-weight: 700;
+    padding: 9px 13px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--ink);
+  }
+  .done-actions {
+    width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+  }
+  .done-actions .btn { justify-content: center; }
+  .done-badge {
+    position: absolute; top: 8px; right: 8px;
+    background: #2f8f5b; color: #fff; font-size: 10.5px; font-weight: 700;
+    padding: 3px 8px; border-radius: 999px; box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+  }
+  .gal-thumb { position: relative; }
 </style>
 </head>
 <body>
@@ -440,6 +474,7 @@
     <button class="btn btn-icon" id="undoBtn" title="Undo" disabled>↩️</button>
     <button class="btn btn-icon" id="redoBtn" title="Redo" disabled>↪️</button>
     <button class="btn" id="exportBtn" title="Download finished PNG">⬇️ Save PNG</button>
+    <button class="btn btn-done" id="doneBtn" title="Mark artwork as done and save to My Album">✅ Done</button>
   </div>
 </header>
 
@@ -637,6 +672,29 @@
       <div class="inspo-actions">
         <button class="btn" id="spinWheelBtn" type="button">🎡 Spin Wheel</button>
         <button class="btn btn-primary" id="drawInspoBtn" type="button" disabled>✏️ Draw This!</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Done Showcase Modal -->
+<div class="modal-backdrop" id="doneModal">
+  <div class="modal done-modal">
+    <div class="modal-head">
+      <h2>🎉 Artwork Finished!</h2>
+      <button class="btn" id="closeDoneBtn">Keep Editing</button>
+    </div>
+    <div class="modal-body done-body">
+      <div class="done-preview"><img id="donePreviewImg" alt="Finished artwork preview" /></div>
+      <div class="done-title-row">
+        <input type="text" class="done-title-input" id="doneTitleInput" placeholder="Name your masterpiece…" maxlength="48" />
+        <span class="badge-count" style="background:#dff4e8;color:#237246;padding:6px 10px;">✅ Saved</span>
+      </div>
+      <div class="done-actions">
+        <button class="btn btn-primary" id="doneSavePngBtn" type="button">⬇️ Save PNG</button>
+        <button class="btn" id="doneViewAlbumBtn" type="button">📚 View My Album</button>
+        <button class="btn" id="doneNextGalleryBtn" type="button">🖼️ Next Coloring Page</button>
+        <button class="btn" id="doneNewDrawBtn" type="button">✏️ New Drawing</button>
       </div>
     </div>
   </div>
@@ -850,6 +908,7 @@
     state.currentDocId = 'draw_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
     state.currentTitle = 'My Drawing';
     state.currentSourceType = 'drawing';
+    state.currentCompleted = false;
     state.dirty = false;
     updateModeUI();
     selectColor('#000000');
@@ -919,6 +978,7 @@
       state.currentDocId = 'doc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
       state.currentTitle = scene.title;
       state.currentSourceType = 'gallery';
+      state.currentCompleted = false;
       state.dirty = false;
       updateModeUI();
       loadingBadge.classList.remove('show');
@@ -1029,6 +1089,7 @@
       state.currentDocId = 'doc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
       state.currentTitle = 'My Photo Page';
       state.currentSourceType = 'photo';
+      state.currentCompleted = false;
       state.dirty = false;
       updateModeUI();
     }
@@ -1631,13 +1692,14 @@
       id: state.currentDocId,
       title: state.currentTitle,
       sourceType: state.currentSourceType,
+      completed: !!state.currentCompleted,
       updatedAt: Date.now(),
       thumbData: thumb.toDataURL('image/png'),
       colorData: colorCanvas.toDataURL('image/png'),
       lineData: lineCanvas.toDataURL('image/png')
     });
     state.dirty = false;
-    document.getElementById('saveText').textContent = 'Saved to Album';
+    document.getElementById('saveText').textContent = state.currentCompleted ? '✅ Completed' : 'Saved to Album';
     refreshAlbumBadge();
   }
 
@@ -1661,6 +1723,7 @@
     state.currentDocId = item.id;
     state.currentTitle = item.title;
     state.currentSourceType = item.sourceType;
+    state.currentCompleted = !!item.completed;
     updateModeUI();
     state.history = []; state.historyIdx = -1;
     pushHistory();
@@ -1757,10 +1820,13 @@
       card.className = 'gal-card';
       const dateStr = new Date(item.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
       card.innerHTML = `
-        <div class="gal-thumb"><img src="${item.thumbData}" alt="${item.title}"/></div>
+        <div class="gal-thumb">
+          <img src="${item.thumbData}" alt="${item.title}"/>
+          ${item.completed ? '<span class="done-badge">✅ Done</span>' : ''}
+        </div>
         <div class="gal-meta"><span>${item.title}</span><span style="font-size:10px;color:var(--ink-muted);">${dateStr}</span></div>
         <div class="album-actions">
-          <button class="btn btn-primary resume-btn">Resume</button>
+          <button class="btn btn-primary resume-btn">${item.completed ? 'Open' : 'Resume'}</button>
           <button class="btn del-btn">Delete</button>
         </div>
       `;
@@ -2236,6 +2302,54 @@
   };
   document.getElementById('closeInspoChip').onclick = () => {
     document.getElementById('inspoPromptChip').classList.remove('show');
+  };
+
+  // ---------- Done Button & Showcase Modal ----------
+  function renderCompositeDataUrl() {
+    const out = document.createElement('canvas');
+    out.width = W; out.height = H;
+    const ctx = out.getContext('2d');
+    ctx.drawImage(colorCanvas, 0, 0);
+    ctx.drawImage(lineCanvas, 0, 0);
+    return out.toDataURL('image/png');
+  }
+
+  document.getElementById('doneBtn').onclick = async () => {
+    state.currentCompleted = true;
+    await saveCurrentToAlbum();
+    document.getElementById('donePreviewImg').src = renderCompositeDataUrl();
+    document.getElementById('doneTitleInput').value = state.currentTitle || 'My Artwork';
+    document.getElementById('doneModal').classList.add('open');
+  };
+
+  document.getElementById('doneTitleInput').onchange = async (e) => {
+    const v = e.target.value.trim();
+    if (v) {
+      state.currentTitle = v;
+      await saveCurrentToAlbum();
+    }
+  };
+  document.getElementById('closeDoneBtn').onclick = () => {
+    document.getElementById('doneModal').classList.remove('open');
+  };
+  document.getElementById('doneSavePngBtn').onclick = () => {
+    const a = document.createElement('a');
+    a.download = (state.currentTitle || 'chromapage').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.png';
+    a.href = renderCompositeDataUrl();
+    a.click();
+  };
+  document.getElementById('doneViewAlbumBtn').onclick = async () => {
+    document.getElementById('doneModal').classList.remove('open');
+    await renderAlbum();
+    document.getElementById('albumModal').classList.add('open');
+  };
+  document.getElementById('doneNextGalleryBtn').onclick = () => {
+    document.getElementById('doneModal').classList.remove('open');
+    document.getElementById('galleryModal').classList.add('open');
+  };
+  document.getElementById('doneNewDrawBtn').onclick = () => {
+    document.getElementById('doneModal').classList.remove('open');
+    startBlankDrawing();
   };
 
   // ---------- Init ----------
