@@ -188,9 +188,24 @@
     border-radius: 6px;
     touch-action: none;
   }
-  #lineCanvas {
+  #lineCanvas, #highlightCanvas {
     position: absolute; inset: 0; pointer-events: none;
   }
+
+  .lock-banner {
+    position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+    background: var(--accent); color: #fff; font-size: 12.5px; font-weight: 700;
+    padding: 6px 8px 6px 14px; border-radius: 999px;
+    display: none; align-items: center; gap: 10px;
+    box-shadow: var(--shadow-md); z-index: 18; white-space: nowrap;
+  }
+  .lock-banner.show { display: flex; }
+  .lock-banner button {
+    border: none; background: rgba(255,255,255,0.22); color: #fff;
+    font-family: inherit; font-size: 12px; font-weight: 700;
+    padding: 4px 10px; border-radius: 999px; cursor: pointer;
+  }
+  .lock-banner button:hover { background: rgba(255,255,255,0.35); }
 
   .stage-hud {
     position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
@@ -208,8 +223,8 @@
   .zoom-label { font-size: 12px; font-weight: 700; min-width: 46px; text-align: center; }
 
   .hint-chip {
-    position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
-    background: rgba(30,27,24,0.84); color: #fff; font-size: 12px; font-weight: 500;
+    position: absolute; top: 54px; left: 50%; transform: translateX(-50%);
+    background: rgba(30,27,24,0.86); color: #fff; font-size: 12px; font-weight: 500;
     padding: 7px 14px; border-radius: 999px; pointer-events: none;
     opacity: 0; transition: opacity 0.25s; z-index: 16; white-space: nowrap;
   }
@@ -371,7 +386,8 @@
         <button class="tool-btn" data-tool="wash"><span class="tool-emoji">💧</span>Watercolor</button>
         <button class="tool-btn" data-tool="glitter"><span class="tool-emoji">✨</span>Glitter</button>
         <button class="tool-btn" data-tool="eraser"><span class="tool-emoji">🧽</span>Eraser</button>
-        <button class="tool-btn" data-tool="pan" style="grid-column: span 2;"><span class="tool-emoji">✋</span>Move / Pan Photo</button>
+        <button class="tool-btn" data-tool="pan"><span class="tool-emoji">✋</span>Move / Pan</button>
+        <button class="tool-btn" id="lockSpotBtn" type="button"><span class="tool-emoji">🎯</span><span id="lockSpotLabel">Lock Spot</span></button>
       </div>
     </div>
 
@@ -410,20 +426,26 @@
     <div class="control-box">
       <p class="sec-title" style="margin-bottom:2px;">Tablet Gestures</p>
       <div style="font-size:12px; color:var(--ink-muted); line-height:1.5;">
+        • <strong>2-finger tap</strong> (or <strong>Lock Spot</strong>) to lock/unlock inside a spot's lines.<br/>
         • <strong>Double-tap</strong> anywhere to zoom in/out.<br/>
         • <strong>Pinch</strong> with two fingers to zoom &amp; pan.<br/>
-        • Every page auto-saves to <strong>My Album</strong>.
+        • Progress auto-saves to <strong>My Album</strong>.
       </div>
     </div>
   </aside>
 
   <!-- Center Stage -->
   <section class="stage" id="stage">
-    <div class="hint-chip" id="hintChip">Double-tap any area to zoom in</div>
+    <div class="lock-banner" id="lockBanner">
+      <span>🔒 Spot Locked — staying inside lines</span>
+      <button type="button" id="unlockSpotBtn">Unlock</button>
+    </div>
+    <div class="hint-chip" id="hintChip">Double-tap to zoom • 2-finger tap to lock a spot</div>
     <div class="canvas-viewport" id="viewport">
       <div class="loading-badge" id="loadingBadge">Loading coloring page…</div>
       <canvas id="colorCanvas" width="1200" height="900"></canvas>
       <canvas id="lineCanvas" width="1200" height="900"></canvas>
+      <canvas id="highlightCanvas" width="1200" height="900"></canvas>
     </div>
 
     <div class="stage-hud">
@@ -511,11 +533,16 @@
   const W = 1200, H = 900;
   const colorCanvas = document.getElementById('colorCanvas');
   const lineCanvas = document.getElementById('lineCanvas');
+  const highlightCanvas = document.getElementById('highlightCanvas');
   const cCtx = colorCanvas.getContext('2d', { willReadFrequently: true });
   const lCtx = lineCanvas.getContext('2d', { willReadFrequently: true });
+  const hCtx = highlightCanvas.getContext('2d');
   const stage = document.getElementById('stage');
   const viewport = document.getElementById('viewport');
   const loadingBadge = document.getElementById('loadingBadge');
+  const lockBanner = document.getElementById('lockBanner');
+  const lockSpotBtn = document.getElementById('lockSpotBtn');
+  const lockSpotLabel = document.getElementById('lockSpotLabel');
 
   const GALLERY_SCENES = [
     { id: '01_treehouse', title: 'Oak Treehouse', src: 'gallery/gal_01_treehouse.webp' },
@@ -543,10 +570,13 @@
 
   const state = {
     tool: 'fill',
+    lastBrushTool: 'marker',
     color: '#d95d39',
     brushSize: 18,
     fillTol: 42,
     stayInLines: false,
+    lockedRegionMask: null,
+    pickingLockSpot: false,
     palette: 'Classic',
     recentColors: ['#d95d39', '#2b7a78', '#f2b705', '#457b9d', '#7c4d8b', '#4f9d69'],
     history: [],
@@ -623,6 +653,7 @@
       if (img[i + 3] > 85) mask[p] = 1;
     }
     state.lineMask = mask;
+    unlockSpot(true);
   }
 
   function clearColorLayer() {
@@ -1016,6 +1047,73 @@
     return pt.x >= 0 && pt.x < W && pt.y >= 0 && pt.y < H;
   }
 
+  let hintTimer = null;
+  function showHint(msg, ms = 2400) {
+    const el = document.getElementById('hintChip');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(() => el.classList.remove('show'), ms);
+  }
+
+  function renderLockedOutline(mask) {
+    hCtx.clearRect(0, 0, W, H);
+    if (!mask) return;
+    const out = hCtx.createImageData(W, H);
+    const d = out.data;
+    for (let y = 1; y < H - 1; y++) {
+      for (let x = 1; x < W - 1; x++) {
+        const p = y * W + x;
+        if (mask[p]) {
+          // Highlight crisp border of the locked region + very faint tint
+          const isEdge = !mask[p - 1] || !mask[p + 1] || !mask[p - W] || !mask[p + W];
+          const i = p * 4;
+          if (isEdge) {
+            d[i] = 217; d[i + 1] = 93; d[i + 2] = 57; d[i + 3] = 215;
+          } else {
+            d[i] = 217; d[i + 1] = 93; d[i + 2] = 57; d[i + 3] = 22;
+          }
+        }
+      }
+    }
+    hCtx.putImageData(out, 0, 0);
+  }
+
+  function updateLockUI() {
+    const locked = !!state.lockedRegionMask;
+    lockBanner.classList.toggle('show', locked);
+    lockSpotBtn.classList.toggle('active', locked || state.pickingLockSpot);
+    if (locked) lockSpotLabel.textContent = 'Unlock Spot';
+    else if (state.pickingLockSpot) lockSpotLabel.textContent = 'Tap a Spot…';
+    else lockSpotLabel.textContent = 'Lock Spot';
+  }
+
+  function unlockSpot(silent = false) {
+    state.lockedRegionMask = null;
+    state.pickingLockSpot = false;
+    hCtx.clearRect(0, 0, W, H);
+    updateLockUI();
+    if (!silent) showHint('🔓 Spot unlocked — you can color anywhere');
+  }
+
+  function lockSpotAt(pt) {
+    if (!isInsideCanvas(pt)) return false;
+    const reg = computeRegionMask(pt.x, pt.y);
+    if (!reg) {
+      showHint('Tap inside an open white/colored area (not on a black line)');
+      return false;
+    }
+    state.lockedRegionMask = reg;
+    state.pickingLockSpot = false;
+    renderLockedOutline(reg);
+    updateLockUI();
+    if (state.tool === 'pan' || state.tool === 'fill') {
+      setTool(state.lastBrushTool || 'marker');
+    }
+    showHint('🔒 Spot locked! 2-finger tap or tap Unlock to go outside lines');
+    return true;
+  }
+
   const pointers = new Map();
   let isDrawing = false;
   let isPanning = false;
@@ -1023,25 +1121,62 @@
   let lastPt = null;
   let lastTapTime = 0, lastTapX = 0, lastTapY = 0;
   let pinchStartDist = 0, pinchStartZoom = 1, pinchMid = null;
+  let twoFingerActive = false;
+  let twoFingerStartTime = 0;
+  let twoFingerStartMid = null;
+  let twoFingerStartDist = 0;
+  let twoFingerMoved = false;
+  let pendingFillBeforeSecondFinger = null;
 
   stage.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('.stage-hud')) return;
+    if (e.target.closest('.stage-hud') || e.target.closest('.lock-banner')) return;
     e.preventDefault();
     stage.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
     if (pointers.size === 2) {
+      // Revert any accidental stroke/fill started milliseconds ago by the 1st finger
+      if (isDrawing && preStrokeSnapshot) {
+        cCtx.putImageData(preStrokeSnapshot, 0, 0);
+      } else if (pendingFillBeforeSecondFinger && (Date.now() - pendingFillBeforeSecondFinger.time < 180)) {
+        cCtx.putImageData(pendingFillBeforeSecondFinger.snap, 0, 0);
+        if (state.historyIdx > 0) {
+          state.history.pop();
+          state.historyIdx = state.history.length - 1;
+          updateHistoryButtons();
+        }
+      }
+      pendingFillBeforeSecondFinger = null;
       isDrawing = false;
       isPanning = false;
       activeRegionMask = null;
+      preStrokeSnapshot = null;
+
       const pts = [...pointers.values()];
       pinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
       pinchStartZoom = state.zoom;
       pinchMid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+
+      twoFingerActive = true;
+      twoFingerStartTime = Date.now();
+      twoFingerStartMid = { ...pinchMid };
+      twoFingerStartDist = pinchStartDist;
+      twoFingerMoved = false;
       return;
     }
 
     if (pointers.size === 1) {
+      const pt = clientToCanvas(e.clientX, e.clientY);
+
+      // Left-click / tap when Lock Spot button is waiting for a spot
+      if (state.pickingLockSpot) {
+        if (e.button === 0 || e.pointerType !== 'mouse') {
+          if (state.lockedRegionMask) unlockSpot();
+          else lockSpotAt(pt);
+        }
+        return;
+      }
+
       const now = Date.now();
       if (now - lastTapTime < 280 && Math.hypot(e.clientX - lastTapX, e.clientY - lastTapY) < 28) {
         lastTapTime = 0;
@@ -1058,22 +1193,31 @@
         return;
       }
 
-      const pt = clientToCanvas(e.clientX, e.clientY);
       if (!isInsideCanvas(pt)) {
-        // Dragging on background margin pans the canvas smoothly
         isPanning = true;
         panLast = { x: e.clientX, y: e.clientY };
         return;
       }
 
       if (state.tool === 'fill') {
+        if (state.lockedRegionMask) {
+          const pIdx = Math.floor(pt.y) * W + Math.floor(pt.x);
+          if (!state.lockedRegionMask[pIdx]) return;
+        }
+        pendingFillBeforeSecondFinger = {
+          time: Date.now(),
+          snap: cCtx.getImageData(0, 0, W, H)
+        };
         floodFill(pt.x, pt.y);
       } else {
         isDrawing = true;
         lastPt = pt;
-        if (state.stayInLines) {
+        preStrokeSnapshot = cCtx.getImageData(0, 0, W, H);
+        if (state.lockedRegionMask) {
+          activeRegionMask = state.lockedRegionMask;
+          sCtx.clearRect(0, 0, W, H);
+        } else if (state.stayInLines) {
           activeRegionMask = computeRegionMask(pt.x, pt.y);
-          preStrokeSnapshot = cCtx.getImageData(0, 0, W, H);
           sCtx.clearRect(0, 0, W, H);
         } else {
           activeRegionMask = null;
@@ -1091,10 +1235,20 @@
       const pts = [...pointers.values()];
       const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
       const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
-      state.panX += mid.x - pinchMid.x;
-      state.panY += mid.y - pinchMid.y;
-      pinchMid = mid;
-      zoomAt(mid.x, mid.y, pinchStartZoom * (dist / pinchStartDist));
+
+      if (twoFingerStartMid && (
+        Math.hypot(mid.x - twoFingerStartMid.x, mid.y - twoFingerStartMid.y) > 14 ||
+        Math.abs(dist - twoFingerStartDist) > 14
+      )) {
+        twoFingerMoved = true;
+      }
+
+      if (twoFingerMoved) {
+        state.panX += mid.x - pinchMid.x;
+        state.panY += mid.y - pinchMid.y;
+        pinchMid = mid;
+        zoomAt(mid.x, mid.y, pinchStartZoom * (dist / pinchStartDist));
+      }
       return;
     }
 
@@ -1116,10 +1270,26 @@
   function endPointer(e) {
     pointers.delete(e.pointerId);
     if (pointers.size < 2) pinchStartDist = 0;
+
     if (pointers.size === 0) {
+      if (twoFingerActive) {
+        const wasQuickTap = !twoFingerMoved && (Date.now() - twoFingerStartTime < 360);
+        const mid = twoFingerStartMid;
+        twoFingerActive = false;
+        twoFingerStartMid = null;
+        if (wasQuickTap && mid) {
+          if (state.lockedRegionMask) {
+            unlockSpot();
+          } else {
+            lockSpotAt(clientToCanvas(mid.x, mid.y));
+          }
+        }
+      }
       isPanning = false;
       panLast = null;
+      pendingFillBeforeSecondFinger = null;
     }
+
     if (isDrawing && pointers.size === 0) {
       isDrawing = false;
       activeRegionMask = null;
@@ -1238,7 +1408,14 @@
 
   function setTool(t) {
     state.tool = t;
-    document.querySelectorAll('#toolGrid .tool-btn').forEach((b) => {
+    if (['marker', 'crayon', 'wash', 'glitter', 'eraser'].includes(t)) {
+      state.lastBrushTool = t;
+    }
+    if (state.pickingLockSpot) {
+      state.pickingLockSpot = false;
+      updateLockUI();
+    }
+    document.querySelectorAll('#toolGrid .tool-btn[data-tool]').forEach((b) => {
       b.classList.toggle('active', b.dataset.tool === t);
     });
     const activeBtn = document.querySelector(`#toolGrid .tool-btn[data-tool="${t}"]`);
@@ -1295,11 +1472,30 @@
   }
 
   // ---------- Event Wiring ----------
-  document.querySelectorAll('#toolGrid .tool-btn').forEach((b) => {
+  document.querySelectorAll('#toolGrid .tool-btn[data-tool]').forEach((b) => {
     b.onclick = () => {
       setTool(b.dataset.tool);
       document.getElementById('leftPanel').classList.remove('open');
     };
+  });
+
+  lockSpotBtn.onclick = () => {
+    if (state.lockedRegionMask) {
+      unlockSpot();
+    } else {
+      state.pickingLockSpot = !state.pickingLockSpot;
+      updateLockUI();
+      if (state.pickingLockSpot) {
+        showHint('Tap or left-click any spot to lock inside its lines', 3200);
+        document.getElementById('leftPanel').classList.remove('open');
+      }
+    }
+  };
+  document.getElementById('unlockSpotBtn').onclick = () => unlockSpot();
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && (state.lockedRegionMask || state.pickingLockSpot)) {
+      unlockSpot();
+    }
   });
 
   document.getElementById('brushSize').oninput = (e) => {
