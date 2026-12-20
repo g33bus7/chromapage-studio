@@ -48,7 +48,8 @@
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     background: var(--bg); color: var(--ink);
     overflow: hidden; overscroll-behavior: none;
-    touch-action: manipulation;
+    touch-action: none;
+    -webkit-text-size-adjust: 100%;
     user-select: none; -webkit-user-select: none;
   }
 
@@ -60,7 +61,7 @@
     border-bottom: 1px solid var(--border);
     display: flex; align-items: center; justify-content: space-between;
     padding: 0 14px; gap: 10px; z-index: 30;
-    touch-action: pan-x;
+    touch-action: none;
   }
   .brand {
     display: flex; align-items: center; gap: 10px; min-width: 0;
@@ -2181,16 +2182,43 @@
   window.addEventListener('resize', fitToStage);
   window.addEventListener('beforeunload', () => { if (state.dirty) saveCurrentToAlbum(); });
 
-  // Prevent tablet browser (iOS Safari / Chrome) from zooming the sidebars or page UI
+  // Strictly lock top, left, and right panels against tablet pinch-zoom, double-tap zoom, and scroll drift
   ['gesturestart', 'gesturechange', 'gestureend'].forEach((evt) => {
-    document.addEventListener(evt, (e) => e.preventDefault(), { passive: false });
+    document.addEventListener(evt, (e) => e.preventDefault(), { passive: false, capture: true });
   });
+  document.addEventListener('touchstart', (e) => {
+    if (e.touches.length > 1 && !e.target.closest('#stage') && !e.target.closest('#stage3d')) {
+      e.preventDefault();
+    }
+  }, { passive: false, capture: true });
   document.addEventListener('touchmove', (e) => {
     if (e.touches.length > 1) e.preventDefault();
+  }, { passive: false, capture: true });
+
+  // Prevent iOS Safari double-tap zoom when rapidly tapping buttons/swatches in top/left/right panels
+  let lastUiTouchEnd = 0;
+  document.addEventListener('touchend', (e) => {
+    const inUiBar = e.target.closest('.topbar, .panel, .mobile-bar');
+    if (!inUiBar || e.target.tagName === 'INPUT') return;
+    const now = Date.now();
+    if (now - lastUiTouchEnd < 320) {
+      e.preventDefault();
+      const clickable = e.target.closest('button');
+      if (clickable && !clickable.disabled) clickable.click();
+    }
+    lastUiTouchEnd = now;
   }, { passive: false });
+
   window.addEventListener('wheel', (e) => {
-    if (e.ctrlKey) e.preventDefault();
+    if (e.ctrlKey || e.metaKey) e.preventDefault();
   }, { passive: false });
+
+  window.addEventListener('scroll', () => {
+    if (window.scrollX !== 0 || window.scrollY !== 0) window.scrollTo(0, 0);
+  }, { passive: true });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('scroll', () => window.scrollTo(0, 0));
+  }
 
   // ---------- Drawing Inspo Wheel (50 Never-Repeat Ideas, Auto-Refreshes at 10 Left) ----------
   const INSPO_SEED_BANK = [
