@@ -767,8 +767,9 @@
       <div class="recent-grid" id="recentGrid"></div>
     </div>
 
-    <div style="margin-top:auto;">
+    <div style="margin-top:auto; display:flex; flex-direction:column; gap:7px;">
       <button class="btn" id="clearPageBtn" style="width:100%; justify-content:center; color:#b33a22;">🗑️ Clear Colors</button>
+      <button class="btn" id="clearShapesBtn" style="width:100%; justify-content:center; color:#b33a22;">🧹 Clear Shapes</button>
     </div>
   </aside>
 
@@ -2101,6 +2102,21 @@
     pushHistory();
     markDirtyAndSave();
   };
+  document.getElementById('clearShapesBtn').onclick = () => {
+    if (state.in3DMode && window.Chroma3D) {
+      window.Chroma3D.clearAll();
+      return;
+    }
+    if (state.currentSourceType === 'drawing') {
+      lCtx.clearRect(0, 0, W, H);
+      rebuildLineMask();
+      pushHistory();
+      markDirtyAndSave();
+      showHint('🧹 Drawn shapes & lines cleared!', 2000);
+    } else {
+      showHint('Switch to ✏️ Draw or 🧊 3D to clear shapes', 2200);
+    }
+  };
 
   document.getElementById('zoomInBtn').onclick = () => {
     const r = stage.getBoundingClientRect();
@@ -3068,7 +3084,7 @@ document.getElementById('del3dBtn').onclick = () => {
   shapes = shapes.filter((s) => s !== selected);
   selectShape(shapes.length ? shapes[shapes.length - 1] : null);
 };
-document.getElementById('clear3dBtn').onclick = () => {
+function clearAll3DShapes() {
   shapes.forEach((s) => {
     scene.remove(s);
     s.geometry.dispose();
@@ -3076,7 +3092,8 @@ document.getElementById('clear3dBtn').onclick = () => {
   });
   shapes = [];
   selectShape(null);
-};
+}
+document.getElementById('clear3dBtn').onclick = clearAll3DShapes;
 document.getElementById('resetCam3dBtn').onclick = () => {
   if (!controls) return;
   camera.position.set(6.5, 5.5, 7.5);
@@ -3108,6 +3125,9 @@ window.Chroma3D = {
       selected.userData.colorHex = hex;
       selected.material.color.set(hex);
     }
+  },
+  clearAll() {
+    clearAll3DShapes();
   },
   captureDataUrl() {
     if (!renderer || !scene || !camera) return '';
