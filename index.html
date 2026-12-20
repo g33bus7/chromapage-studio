@@ -2414,44 +2414,62 @@
 
     function spawnRocket() {
       rockets.push({
-        x: vw * (0.14 + Math.random() * 0.72),
-        y: vh + 10,
-        vx: (Math.random() - 0.5) * 3.2,
-        vy: -(11 + Math.random() * 5.5),
-        targetY: vh * (0.15 + Math.random() * 0.42),
+        x: vw * (0.1 + Math.random() * 0.8),
+        y: vh + 14,
+        vx: (Math.random() - 0.5) * 3.8,
+        vy: -(13 + Math.random() * 6.5),
+        targetY: vh * (0.14 + Math.random() * 0.42),
         color: colors[Math.floor(Math.random() * colors.length)]
       });
     }
 
     function burst(x, y, baseColor) {
-      const count = 42 + Math.floor(Math.random() * 22);
-      for (let i = 0; i < count; i++) {
-        const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.16;
-        const speed = 2.2 + Math.random() * 6.4;
+      const outerCount = 68 + Math.floor(Math.random() * 28);
+      const innerCount = 28;
+      const altColor = colors[Math.floor(Math.random() * colors.length)];
+
+      // Huge outer ring
+      for (let i = 0; i < outerCount; i++) {
+        const ang = (Math.PI * 2 * i) / outerCount + (Math.random() - 0.5) * 0.14;
+        const speed = 5.5 + Math.random() * 8.5;
         sparks.push({
-          x, y,
+          x, y, px: x, py: y,
           vx: Math.cos(ang) * speed,
           vy: Math.sin(ang) * speed,
           life: 1,
-          decay: 0.013 + Math.random() * 0.013,
-          size: 2.6 + Math.random() * 2.8,
-          color: Math.random() > 0.25 ? baseColor : colors[Math.floor(Math.random() * colors.length)]
+          decay: 0.011 + Math.random() * 0.011,
+          size: 5.5 + Math.random() * 5,
+          color: Math.random() > 0.22 ? baseColor : altColor
+        });
+      }
+      // Bright inner starburst
+      for (let i = 0; i < innerCount; i++) {
+        const ang = (Math.PI * 2 * i) / innerCount + Math.random() * 0.2;
+        const speed = 2.2 + Math.random() * 4.2;
+        sparks.push({
+          x, y, px: x, py: y,
+          vx: Math.cos(ang) * speed,
+          vy: Math.sin(ang) * speed,
+          life: 1,
+          decay: 0.015 + Math.random() * 0.012,
+          size: 4.5 + Math.random() * 4,
+          color: '#ffffff'
         });
       }
     }
 
-    // Immediate opening volley!
-    spawnRocket(); spawnRocket(); spawnRocket();
+    // Big opening volley!
+    spawnRocket(); spawnRocket(); spawnRocket(); spawnRocket();
 
     function step(now) {
       const elapsed = now - startTime;
       ctx.clearRect(0, 0, vw, vh);
 
-      // Keep launching rockets up until 5.0s so bursts finish cleanly right at 6.0s
-      if (elapsed < 5000 && now - lastLaunch > 320) {
+      // Keep launching big rockets up until 5.0s so bursts finish cleanly right at 6.0s
+      if (elapsed < 5000 && now - lastLaunch > 290) {
         lastLaunch = now;
         spawnRocket();
-        if (Math.random() > 0.45) spawnRocket();
+        if (Math.random() > 0.38) spawnRocket();
       }
 
       // Update & draw rising rockets
@@ -2461,18 +2479,23 @@
         r.y += r.vy;
         r.vy += 0.16;
 
+        ctx.save();
+        ctx.shadowColor = r.color;
+        ctx.shadowBlur = 14;
         ctx.beginPath();
-        ctx.arc(r.x, r.y, 4, 0, Math.PI * 2);
+        ctx.arc(r.x, r.y, 6.5, 0, Math.PI * 2);
         ctx.fillStyle = r.color;
         ctx.fill();
 
-        // Rocket tail
+        // Bright rocket tail
         ctx.beginPath();
         ctx.moveTo(r.x, r.y);
-        ctx.lineTo(r.x - r.vx * 3, r.y - r.vy * 3);
-        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-        ctx.lineWidth = 2.5;
+        ctx.lineTo(r.x - r.vx * 4.5, r.y - r.vy * 4.5);
+        ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+        ctx.lineWidth = 4.5;
+        ctx.lineCap = 'round';
         ctx.stroke();
+        ctx.restore();
 
         if (r.y <= r.targetY || r.vy >= -1.5) {
           burst(r.x, r.y, r.color);
@@ -2480,23 +2503,34 @@
         }
       }
 
-      // Update & draw bursting sparks
+      // Update & draw giant glowing bursting sparks with trails
       for (let i = sparks.length - 1; i >= 0; i--) {
         const s = sparks[i];
+        s.px = s.x;
+        s.py = s.y;
         s.x += s.vx;
         s.y += s.vy;
-        s.vx *= 0.985;
-        s.vy = s.vy * 0.985 + 0.12;
+        s.vx *= 0.978;
+        s.vy = s.vy * 0.978 + 0.13;
         s.life -= s.decay;
 
         if (s.life <= 0) {
           sparks.splice(i, 1);
           continue;
         }
+        const rad = Math.max(1.2, s.size * s.life);
         ctx.globalAlpha = Math.max(0, s.life);
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = rad * 1.1;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(s.px, s.py);
+        ctx.lineTo(s.x, s.y);
+        ctx.stroke();
+
         ctx.fillStyle = s.color;
         ctx.beginPath();
-        ctx.arc(s.x, s.y, s.size * s.life, 0, Math.PI * 2);
+        ctx.arc(s.x, s.y, rad, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.globalAlpha = 1;
