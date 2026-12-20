@@ -637,7 +637,7 @@
     <!-- 3D Builder Left Controls -->
     <div id="panel3dControls" style="display:none; flex-direction:column; gap:14px;">
       <div>
-        <p class="sec-title">Add 3D Shapes</p>
+        <p class="sec-title">Add 3D Shapes &amp; Models</p>
         <div class="tool-grid" id="shape3dGrid">
           <button class="tool-btn" data-shape3d="cube"><span class="tool-emoji">🧊</span>Cube</button>
           <button class="tool-btn" data-shape3d="sphere"><span class="tool-emoji">⚪</span>Sphere</button>
@@ -649,6 +649,26 @@
           <button class="tool-btn" data-shape3d="wedge"><span class="tool-emoji">⛰️</span>Ramp</button>
           <button class="tool-btn" data-shape3d="capsule"><span class="tool-emoji">💊</span>Capsule</button>
           <button class="tool-btn" data-shape3d="gem"><span class="tool-emoji">💎</span>Gem</button>
+          <!-- Animals -->
+          <button class="tool-btn" data-shape3d="trex"><span class="tool-emoji">🦖</span>T-Rex</button>
+          <button class="tool-btn" data-shape3d="dog"><span class="tool-emoji">🐶</span>Dog</button>
+          <button class="tool-btn" data-shape3d="cat"><span class="tool-emoji">🐱</span>Cat</button>
+          <button class="tool-btn" data-shape3d="fish"><span class="tool-emoji">🐟</span>Fish</button>
+          <!-- People -->
+          <button class="tool-btn" data-shape3d="person"><span class="tool-emoji">🧑</span>Person</button>
+          <button class="tool-btn" data-shape3d="robot"><span class="tool-emoji">🤖</span>Robot</button>
+          <button class="tool-btn" data-shape3d="knight"><span class="tool-emoji">👑</span>King</button>
+          <button class="tool-btn" data-shape3d="astronaut"><span class="tool-emoji">🧑‍🚀</span>Astronaut</button>
+          <!-- Objects -->
+          <button class="tool-btn" data-shape3d="car"><span class="tool-emoji">🚗</span>Car</button>
+          <button class="tool-btn" data-shape3d="house"><span class="tool-emoji">🏠</span>House</button>
+          <button class="tool-btn" data-shape3d="rocket"><span class="tool-emoji">🚀</span>Rocket</button>
+          <button class="tool-btn" data-shape3d="chair"><span class="tool-emoji">🪑</span>Chair</button>
+          <!-- Plants -->
+          <button class="tool-btn" data-shape3d="pine"><span class="tool-emoji">🌲</span>Pine Tree</button>
+          <button class="tool-btn" data-shape3d="oak"><span class="tool-emoji">🌳</span>Oak Tree</button>
+          <button class="tool-btn" data-shape3d="cactus"><span class="tool-emoji">🌵</span>Cactus</button>
+          <button class="tool-btn" data-shape3d="flower"><span class="tool-emoji">🌸</span>Flower</button>
         </div>
       </div>
 
@@ -2834,26 +2854,243 @@ function createMaterial(colorHex, kind) {
   return new THREE.MeshStandardMaterial({ color: c, roughness: 0.72, metalness: 0.02 });
 }
 
-function buildGeometry(type) {
-  switch (type) {
-    case 'cube': return { geo: new THREE.BoxGeometry(1, 1, 1), baseY: 0.5, label: 'Cube' };
-    case 'sphere': return { geo: new THREE.SphereGeometry(0.55, 28, 20), baseY: 0.55, label: 'Sphere' };
-    case 'cylinder': return { geo: new THREE.CylinderGeometry(0.45, 0.45, 1.1, 28), baseY: 0.55, label: 'Cylinder' };
-    case 'cone': return { geo: new THREE.ConeGeometry(0.55, 1.15, 28), baseY: 0.575, label: 'Cone' };
-    case 'pyramid': return { geo: new THREE.ConeGeometry(0.65, 1.05, 4), baseY: 0.525, label: 'Pyramid' };
-    case 'torus': return { geo: new THREE.TorusGeometry(0.45, 0.16, 18, 36), baseY: 0.61, label: 'Ring' };
-    case 'slab': return { geo: new THREE.BoxGeometry(2.2, 0.28, 1.4), baseY: 0.14, label: 'Wall / Slab' };
-    case 'wedge': {
+function buildObject3D(type, colorHex, matKind) {
+  const part = (geo, col, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, primary = false) => {
+    const m = new THREE.Mesh(geo, createMaterial(col, matKind));
+    m.position.set(x, y, z);
+    m.rotation.set(rx, ry, rz);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    m.userData.primaryColor = primary;
+    m.userData.fixedColor = primary ? null : col;
+    return m;
+  };
+
+  // Basic single shapes
+  const basicMap = {
+    cube: () => ({ geo: new THREE.BoxGeometry(1, 1, 1), baseY: 0.5, label: 'Cube' }),
+    sphere: () => ({ geo: new THREE.SphereGeometry(0.55, 28, 20), baseY: 0.55, label: 'Sphere' }),
+    cylinder: () => ({ geo: new THREE.CylinderGeometry(0.45, 0.45, 1.1, 28), baseY: 0.55, label: 'Cylinder' }),
+    cone: () => ({ geo: new THREE.ConeGeometry(0.55, 1.15, 28), baseY: 0.575, label: 'Cone' }),
+    pyramid: () => ({ geo: new THREE.ConeGeometry(0.65, 1.05, 4), baseY: 0.525, label: 'Pyramid' }),
+    torus: () => ({ geo: new THREE.TorusGeometry(0.45, 0.16, 18, 36), baseY: 0.61, label: 'Ring' }),
+    slab: () => ({ geo: new THREE.BoxGeometry(2.2, 0.28, 1.4), baseY: 0.14, label: 'Wall / Slab' }),
+    wedge: () => {
       const s = new THREE.Shape();
       s.moveTo(-0.6, -0.5); s.lineTo(0.6, -0.5); s.lineTo(-0.6, 0.5); s.closePath();
       const geo = new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false });
       geo.translate(0, 0, -0.5);
       return { geo, baseY: 0.5, label: 'Ramp' };
-    }
-    case 'capsule': return { geo: new THREE.CapsuleGeometry(0.36, 0.6, 12, 24), baseY: 0.66, label: 'Capsule' };
-    case 'gem': return { geo: new THREE.DodecahedronGeometry(0.58, 0), baseY: 0.58, label: 'Gem' };
-    default: return { geo: new THREE.BoxGeometry(1, 1, 1), baseY: 0.5, label: 'Cube' };
+    },
+    capsule: () => ({ geo: new THREE.CapsuleGeometry(0.36, 0.6, 12, 24), baseY: 0.66, label: 'Capsule' }),
+    gem: () => ({ geo: new THREE.DodecahedronGeometry(0.58, 0), baseY: 0.58, label: 'Gem' })
+  };
+
+  if (basicMap[type]) {
+    const { geo, baseY, label } = basicMap[type]();
+    const mesh = part(geo, colorHex, 0, 0, 0, 0, 0, 0, true);
+    mesh.userData = { type, label, colorHex, matKind, primaryColor: true };
+    return { obj: mesh, baseY, label };
   }
+
+  // Composite 3D Models (Animals, People, Objects, Plants)
+  const g = new THREE.Group();
+  let label = type;
+
+  if (type === 'trex') {
+    label = 'T-Rex';
+    const c = colorHex;
+    g.add(part(new THREE.BoxGeometry(0.8, 0.85, 1.1), c, 0, 1.05, 0, 0.15, 0, 0, true)); // body
+    g.add(part(new THREE.BoxGeometry(0.65, 0.62, 0.95), c, 0, 1.75, 0.65, 0, 0, 0, true)); // head
+    g.add(part(new THREE.BoxGeometry(0.52, 0.22, 0.55), c, 0, 1.38, 0.85, 0.12, 0, 0, true)); // jaw
+    g.add(part(new THREE.BoxGeometry(0.32, 0.95, 0.4), c, -0.32, 0.48, -0.05, 0, 0, 0, true)); // L leg
+    g.add(part(new THREE.BoxGeometry(0.32, 0.95, 0.4), c, 0.32, 0.48, -0.05, 0, 0, 0, true)); // R leg
+    g.add(part(new THREE.BoxGeometry(0.14, 0.34, 0.22), c, -0.42, 1.15, 0.48, -0.5, 0, 0, true)); // tiny L arm
+    g.add(part(new THREE.BoxGeometry(0.14, 0.34, 0.22), c, 0.42, 1.15, 0.48, -0.5, 0, 0, true)); // tiny R arm
+    g.add(part(new THREE.ConeGeometry(0.35, 1.35, 6), c, 0, 0.92, -1.05, -Math.PI / 2.2, 0, 0, true)); // tail
+    g.add(part(new THREE.SphereGeometry(0.08, 12, 10), '#111111', -0.32, 1.88, 0.88)); // eyes
+    g.add(part(new THREE.SphereGeometry(0.08, 12, 10), '#111111', 0.32, 1.88, 0.88));
+  } else if (type === 'dog') {
+    label = 'Dog';
+    const c = colorHex;
+    g.add(part(new THREE.BoxGeometry(0.62, 0.52, 1.1), c, 0, 0.62, 0, 0, 0, 0, true)); // body
+    g.add(part(new THREE.BoxGeometry(0.52, 0.5, 0.54), c, 0, 1.05, 0.55, 0, 0, 0, true)); // head
+    g.add(part(new THREE.BoxGeometry(0.3, 0.22, 0.34), '#f2dec4', 0, 0.92, 0.88)); // snout
+    g.add(part(new THREE.SphereGeometry(0.07, 10, 8), '#181614', 0, 0.98, 1.06)); // nose
+    g.add(part(new THREE.BoxGeometry(0.14, 0.38, 0.22), '#6b4423', -0.3, 0.98, 0.5, 0, 0, 0.15)); // ears
+    g.add(part(new THREE.BoxGeometry(0.14, 0.38, 0.22), '#6b4423', 0.3, 0.98, 0.5, 0, 0, -0.15));
+    [[-0.22, 0.35], [0.22, 0.35], [-0.22, -0.38], [0.22, -0.38]].forEach(([x, z]) => {
+      g.add(part(new THREE.CylinderGeometry(0.1, 0.1, 0.45, 12), c, x, 0.225, z, 0, 0, 0, true));
+    });
+    g.add(part(new THREE.CylinderGeometry(0.07, 0.09, 0.48, 10), c, 0, 0.88, -0.65, -0.6, 0, 0, true)); // tail
+    g.add(part(new THREE.SphereGeometry(0.055, 10, 8), '#111111', -0.15, 1.14, 0.82));
+    g.add(part(new THREE.SphereGeometry(0.055, 10, 8), '#111111', 0.15, 1.14, 0.82));
+  } else if (type === 'cat') {
+    label = 'Cat';
+    const c = colorHex;
+    g.add(part(new THREE.BoxGeometry(0.55, 0.48, 0.98), c, 0, 0.56, 0, 0, 0, 0, true));
+    g.add(part(new THREE.SphereGeometry(0.32, 18, 14), c, 0, 0.96, 0.48, 0, 0, 0, true));
+    g.add(part(new THREE.ConeGeometry(0.12, 0.26, 4), c, -0.18, 1.28, 0.46, 0, 0, 0.18, true));
+    g.add(part(new THREE.ConeGeometry(0.12, 0.26, 4), c, 0.18, 1.28, 0.46, 0, 0, -0.18, true));
+    [[-0.18, 0.32], [0.18, 0.32], [-0.18, -0.34], [0.18, -0.34]].forEach(([x, z]) => {
+      g.add(part(new THREE.CylinderGeometry(0.08, 0.08, 0.4, 12), c, x, 0.2, z, 0, 0, 0, true));
+    });
+    g.add(part(new THREE.CylinderGeometry(0.06, 0.07, 0.72, 10), c, 0, 0.95, -0.56, -0.25, 0, 0, true));
+    g.add(part(new THREE.SphereGeometry(0.05, 10, 8), '#111111', -0.12, 1.02, 0.76));
+    g.add(part(new THREE.SphereGeometry(0.05, 10, 8), '#111111', 0.12, 1.02, 0.76));
+    g.add(part(new THREE.SphereGeometry(0.045, 10, 8), '#f4978e', 0, 0.92, 0.79));
+  } else if (type === 'fish') {
+    label = 'Fish';
+    const c = colorHex;
+    const body = part(new THREE.SphereGeometry(0.55, 22, 16), c, 0, 0.6, 0, 0, 0, 0, true);
+    body.scale.set(0.62, 0.85, 1.35);
+    g.add(body);
+    g.add(part(new THREE.ConeGeometry(0.42, 0.55, 4), c, 0, 0.6, -0.82, Math.PI / 2, 0, 0, true)); // tail
+    g.add(part(new THREE.ConeGeometry(0.22, 0.42, 4), c, 0, 1.12, -0.05, -0.3, 0, 0, true)); // dorsal
+    g.add(part(new THREE.SphereGeometry(0.075, 10, 8), '#ffffff', -0.26, 0.72, 0.42));
+    g.add(part(new THREE.SphereGeometry(0.075, 10, 8), '#ffffff', 0.26, 0.72, 0.42));
+    g.add(part(new THREE.SphereGeometry(0.04, 10, 8), '#111111', -0.31, 0.72, 0.46));
+    g.add(part(new THREE.SphereGeometry(0.04, 10, 8), '#111111', 0.31, 0.72, 0.46));
+  } else if (type === 'person') {
+    label = 'Person';
+    const c = colorHex;
+    g.add(part(new THREE.CylinderGeometry(0.13, 0.13, 0.72, 14), '#3d405b', -0.18, 0.36, 0)); // legs
+    g.add(part(new THREE.CylinderGeometry(0.13, 0.13, 0.72, 14), '#3d405b', 0.18, 0.36, 0));
+    g.add(part(new THREE.BoxGeometry(0.64, 0.76, 0.36), c, 0, 1.1, 0, 0, 0, 0, true)); // shirt
+    g.add(part(new THREE.CylinderGeometry(0.11, 0.11, 0.66, 12), c, -0.45, 1.12, 0, 0, 0, 0.18, true)); // arms
+    g.add(part(new THREE.CylinderGeometry(0.11, 0.11, 0.66, 12), c, 0.45, 1.12, 0, 0, 0, -0.18, true));
+    g.add(part(new THREE.SphereGeometry(0.3, 20, 16), '#f3c69f', 0, 1.78, 0)); // head
+    g.add(part(new THREE.SphereGeometry(0.31, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), '#4a3222', 0, 1.82, -0.02)); // hair
+    g.add(part(new THREE.SphereGeometry(0.045, 8, 8), '#111111', -0.1, 1.8, 0.27));
+    g.add(part(new THREE.SphereGeometry(0.045, 8, 8), '#111111', 0.1, 1.8, 0.27));
+  } else if (type === 'robot') {
+    label = 'Robot';
+    const c = colorHex;
+    g.add(part(new THREE.BoxGeometry(0.24, 0.7, 0.28), '#5c677d', -0.22, 0.35, 0));
+    g.add(part(new THREE.BoxGeometry(0.24, 0.7, 0.28), '#5c677d', 0.22, 0.35, 0));
+    g.add(part(new THREE.BoxGeometry(0.76, 0.82, 0.48), c, 0, 1.12, 0, 0, 0, 0, true));
+    g.add(part(new THREE.BoxGeometry(0.2, 0.68, 0.22), '#5c677d', -0.52, 1.12, 0));
+    g.add(part(new THREE.BoxGeometry(0.2, 0.68, 0.22), '#5c677d', 0.52, 1.12, 0));
+    g.add(part(new THREE.BoxGeometry(0.56, 0.52, 0.52), c, 0, 1.82, 0, 0, 0, 0, true));
+    g.add(part(new THREE.BoxGeometry(0.42, 0.16, 0.08), '#38bdf8', 0, 1.84, 0.26)); // glowing visor
+    g.add(part(new THREE.CylinderGeometry(0.03, 0.03, 0.32, 8), '#94a3b8', 0, 2.22, 0)); // antenna
+    g.add(part(new THREE.SphereGeometry(0.075, 10, 8), '#facc15', 0, 2.4, 0));
+  } else if (type === 'knight') {
+    label = 'King';
+    const c = colorHex;
+    g.add(part(new THREE.CylinderGeometry(0.14, 0.14, 0.72, 14), '#334155', -0.18, 0.36, 0));
+    g.add(part(new THREE.CylinderGeometry(0.14, 0.14, 0.72, 14), '#334155', 0.18, 0.36, 0));
+    g.add(part(new THREE.BoxGeometry(0.68, 0.78, 0.4), c, 0, 1.11, 0, 0, 0, 0, true));
+    g.add(part(new THREE.BoxGeometry(0.62, 0.85, 0.08), '#b91c1c', 0, 1.05, -0.26)); // cape
+    g.add(part(new THREE.CylinderGeometry(0.11, 0.11, 0.64, 12), c, -0.46, 1.12, 0, 0, 0, 0.15, true));
+    g.add(part(new THREE.CylinderGeometry(0.11, 0.11, 0.64, 12), c, 0.46, 1.12, 0, 0, 0, -0.15, true));
+    g.add(part(new THREE.SphereGeometry(0.29, 18, 14), '#f3c69f', 0, 1.78, 0));
+    g.add(part(new THREE.CylinderGeometry(0.26, 0.22, 0.24, 6), '#f2b705', 0, 2.12, 0)); // crown
+    g.add(part(new THREE.BoxGeometry(0.45, 0.58, 0.09), '#e2e8f0', 0.56, 1.05, 0.22)); // shield
+  } else if (type === 'astronaut') {
+    label = 'Astronaut';
+    const c = colorHex;
+    g.add(part(new THREE.CylinderGeometry(0.15, 0.15, 0.7, 14), '#f8fafc', -0.19, 0.35, 0));
+    g.add(part(new THREE.CylinderGeometry(0.15, 0.15, 0.7, 14), '#f8fafc', 0.19, 0.35, 0));
+    g.add(part(new THREE.BoxGeometry(0.7, 0.78, 0.44), '#f8fafc', 0, 1.1, 0));
+    g.add(part(new THREE.BoxGeometry(0.54, 0.68, 0.28), c, 0, 1.15, -0.34, 0, 0, 0, true)); // jetpack
+    g.add(part(new THREE.CylinderGeometry(0.12, 0.12, 0.64, 12), '#f8fafc', -0.48, 1.12, 0, 0, 0, 0.22));
+    g.add(part(new THREE.CylinderGeometry(0.12, 0.12, 0.64, 12), '#f8fafc', 0.48, 1.12, 0, 0, 0, -0.22));
+    g.add(part(new THREE.SphereGeometry(0.36, 20, 16), '#f8fafc', 0, 1.82, 0)); // helmet
+    g.add(part(new THREE.SphereGeometry(0.28, 18, 14), '#f59e0b', 0, 1.82, 0.14)); // gold visor
+  } else if (type === 'car') {
+    label = 'Car';
+    const c = colorHex;
+    g.add(part(new THREE.BoxGeometry(1.15, 0.46, 2.05), c, 0, 0.45, 0, 0, 0, 0, true)); // body
+    g.add(part(new THREE.BoxGeometry(0.95, 0.42, 1.05), c, 0, 0.86, -0.1, 0, 0, 0, true)); // cabin
+    g.add(part(new THREE.BoxGeometry(0.86, 0.3, 0.08), '#bae6fd', 0, 0.86, 0.43)); // windshield
+    [[-0.6, 0.62], [0.6, 0.62], [-0.6, -0.62], [0.6, -0.62]].forEach(([x, z]) => {
+      g.add(part(new THREE.CylinderGeometry(0.26, 0.26, 0.2, 18), '#1e1b18', x, 0.26, z, 0, 0, Math.PI / 2));
+    });
+    g.add(part(new THREE.SphereGeometry(0.1, 10, 8), '#fef08a', -0.38, 0.48, 1.03)); // headlights
+    g.add(part(new THREE.SphereGeometry(0.1, 10, 8), '#fef08a', 0.38, 0.48, 1.03));
+  } else if (type === 'house') {
+    label = 'House';
+    const c = colorHex;
+    g.add(part(new THREE.BoxGeometry(1.6, 1.2, 1.4), '#f8edeb', 0, 0.6, 0)); // walls
+    g.add(part(new THREE.ConeGeometry(1.32, 0.88, 4), c, 0, 1.64, 0, 0, Math.PI / 4, 0, true)); // roof
+    g.add(part(new THREE.BoxGeometry(0.36, 0.62, 0.08), '#7f5539', 0, 0.31, 0.71)); // door
+    g.add(part(new THREE.BoxGeometry(0.3, 0.3, 0.08), '#93c5fd', -0.46, 0.74, 0.71)); // windows
+    g.add(part(new THREE.BoxGeometry(0.3, 0.3, 0.08), '#93c5fd', 0.46, 0.74, 0.71));
+  } else if (type === 'rocket') {
+    label = 'Rocket';
+    const c = colorHex;
+    g.add(part(new THREE.CylinderGeometry(0.42, 0.46, 1.5, 24), '#f8fafc', 0, 1.05, 0));
+    g.add(part(new THREE.ConeGeometry(0.42, 0.75, 24), c, 0, 2.18, 0, 0, 0, 0, true)); // nose
+    for (let i = 0; i < 3; i++) {
+      const ang = (i * Math.PI * 2) / 3;
+      g.add(part(new THREE.BoxGeometry(0.1, 0.56, 0.42), c, Math.sin(ang) * 0.48, 0.42, Math.cos(ang) * 0.48, 0, ang, 0, true));
+    }
+    g.add(part(new THREE.CylinderGeometry(0.18, 0.18, 0.1, 18), '#38bdf8', 0, 1.25, 0.42, Math.PI / 2, 0, 0)); // porthole
+    g.add(part(new THREE.ConeGeometry(0.24, 0.4, 14), '#f97316', 0, 0.14, 0, Math.PI, 0, 0)); // flame
+  } else if (type === 'chair') {
+    label = 'Chair';
+    const c = colorHex;
+    g.add(part(new THREE.BoxGeometry(0.95, 0.14, 0.95), c, 0, 0.68, 0, 0, 0, 0, true)); // seat
+    g.add(part(new THREE.BoxGeometry(0.95, 0.92, 0.14), c, 0, 1.2, -0.41, 0, 0, 0, true)); // backrest
+    [[-0.38, 0.38], [0.38, 0.38], [-0.38, -0.38], [0.38, -0.38]].forEach(([x, z]) => {
+      g.add(part(new THREE.BoxGeometry(0.13, 0.68, 0.13), c, x, 0.34, z, 0, 0, 0, true));
+    });
+  } else if (type === 'pine') {
+    label = 'Pine Tree';
+    const leafCol = '#2d6a4f';
+    g.add(part(new THREE.CylinderGeometry(0.18, 0.24, 0.65, 14), '#7f5539', 0, 0.325, 0));
+    g.add(part(new THREE.ConeGeometry(0.88, 0.95, 12), leafCol, 0, 0.95, 0, 0, 0, 0, true));
+    g.add(part(new THREE.ConeGeometry(0.68, 0.85, 12), leafCol, 0, 1.48, 0, 0, 0, 0, true));
+    g.add(part(new THREE.ConeGeometry(0.46, 0.72, 12), leafCol, 0, 1.96, 0, 0, 0, 0, true));
+  } else if (type === 'oak') {
+    label = 'Oak Tree';
+    const leafCol = '#40916c';
+    g.add(part(new THREE.CylinderGeometry(0.2, 0.28, 1.05, 14), '#7f5539', 0, 0.525, 0));
+    g.add(part(new THREE.SphereGeometry(0.68, 18, 14), leafCol, 0, 1.45, 0, 0, 0, 0, true));
+    g.add(part(new THREE.SphereGeometry(0.5, 16, 12), leafCol, -0.45, 1.25, 0.22, 0, 0, 0, true));
+    g.add(part(new THREE.SphereGeometry(0.48, 16, 12), leafCol, 0.45, 1.28, -0.18, 0, 0, 0, true));
+    g.add(part(new THREE.SphereGeometry(0.44, 16, 12), leafCol, 0.1, 1.85, 0.12, 0, 0, 0, true));
+  } else if (type === 'cactus') {
+    label = 'Cactus';
+    const c = '#4f9d69';
+    g.add(part(new THREE.CapsuleGeometry(0.24, 1.45, 10, 18), c, 0, 0.95, 0, 0, 0, 0, true));
+    g.add(part(new THREE.CapsuleGeometry(0.16, 0.45, 8, 14), c, -0.44, 1.15, 0, 0, 0, 0, true));
+    g.add(part(new THREE.BoxGeometry(0.32, 0.24, 0.24), c, -0.26, 0.96, 0, 0, 0, 0, true));
+    g.add(part(new THREE.CapsuleGeometry(0.16, 0.5, 8, 14), c, 0.44, 1.32, 0, 0, 0, 0, true));
+    g.add(part(new THREE.BoxGeometry(0.32, 0.24, 0.24), c, 0.26, 1.1, 0, 0, 0, 0, true));
+  } else if (type === 'flower') {
+    label = 'Flower';
+    const c = colorHex;
+    g.add(part(new THREE.CylinderGeometry(0.06, 0.08, 1.1, 12), '#40916c', 0, 0.55, 0));
+    g.add(part(new THREE.SphereGeometry(0.22, 12, 10), '#52b788', -0.22, 0.45, 0, 0, 0, 0.4));
+    g.add(part(new THREE.SphereGeometry(0.22, 12, 10), '#52b788', 0.22, 0.62, 0, 0, 0, -0.4));
+    g.add(part(new THREE.SphereGeometry(0.22, 14, 12), '#facc15', 0, 1.2, 0.08));
+    for (let i = 0; i < 6; i++) {
+      const ang = (i * Math.PI * 2) / 6;
+      g.add(part(new THREE.SphereGeometry(0.2, 14, 10), c, Math.cos(ang) * 0.34, 1.2 + Math.sin(ang) * 0.34, 0.04, 0, 0, 0, true));
+    }
+  }
+
+  g.userData = { type, label, colorHex, matKind };
+  return { obj: g, baseY: 0, label };
+}
+
+function disposeObject3D(obj) {
+  obj.traverse((child) => {
+    if (child.isMesh) {
+      if (child.geometry) child.geometry.dispose();
+      if (child.material) child.material.dispose();
+    }
+  });
+}
+
+function findRootShape(obj) {
+  let cur = obj;
+  while (cur && !shapes.includes(cur)) {
+    cur = cur.parent;
+  }
+  return cur || null;
 }
 
 function init3D() {
@@ -2915,7 +3152,7 @@ function init3D() {
   boxHelper.visible = false;
   scene.add(boxHelper);
 
-  // Tap-to-select (ignore orbit drags > 8px)
+  // Tap-to-select (recursive for composite models; ignores orbit drags > 8px)
   let downX = 0, downY = 0;
   renderer.domElement.addEventListener('pointerdown', (e) => {
     downX = e.clientX; downY = e.clientY;
@@ -2928,8 +3165,8 @@ function init3D() {
       -((e.clientY - rect.top) / rect.height) * 2 + 1
     );
     raycaster.setFromCamera(ndc, camera);
-    const hits = raycaster.intersectObjects(shapes, false);
-    selectShape(hits.length ? hits[0].object : null);
+    const hits = raycaster.intersectObjects(shapes, true);
+    selectShape(hits.length ? findRootShape(hits[0].object) : null);
   });
 
   window.addEventListener('resize', resize3D);
@@ -2971,42 +3208,36 @@ function updateHelper() {
     boxHelper.visible = false;
     selPill.textContent = 'Tap a shape to select • Drag to spin camera';
   }
-  countLabel.textContent = `${shapes.length} ${shapes.length === 1 ? 'shape' : 'shapes'}`;
+  countLabel.textContent = `${shapes.length} ${shapes.length === 1 ? 'item' : 'items'}`;
 }
 
-function selectShape(mesh) {
-  selected = mesh;
+function selectShape(obj) {
+  selected = obj;
   updateHelper();
 }
 
 function addShape(type, posOverride = null) {
   init3D();
-  const { geo, baseY, label } = buildGeometry(type);
-  const mat = createMaterial(currentColor, currentMatKind);
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  mesh.userData = { type, label, colorHex: currentColor, matKind: currentMatKind };
+  const { obj, baseY } = buildObject3D(type, currentColor, currentMatKind);
 
   if (posOverride) {
-    mesh.position.set(posOverride.x ?? 0, posOverride.y ?? baseY, posOverride.z ?? 0);
+    obj.position.set(posOverride.x ?? 0, posOverride.y ?? baseY, posOverride.z ?? 0);
   } else if (selected) {
-    // Place nicely next to the currently selected shape
-    mesh.position.set(selected.position.x + 1.5, baseY, selected.position.z);
+    obj.position.set(selected.position.x + 1.8, baseY, selected.position.z);
   } else {
-    mesh.position.set(0, baseY, 0);
+    obj.position.set(0, baseY, 0);
   }
 
-  scene.add(mesh);
-  shapes.push(mesh);
-  selectShape(mesh);
+  scene.add(obj);
+  shapes.push(obj);
+  selectShape(obj);
 }
 
 function nudgeSelected(dx, dy, dz) {
   if (!selected) return;
   const step = document.getElementById('snap3dGrid').checked ? 0.5 : 0.2;
   selected.position.x += dx * step;
-  selected.position.y = Math.max(0.1, selected.position.y + dy * step);
+  selected.position.y = Math.max(0, selected.position.y + dy * step);
   selected.position.z += dz * step;
   updateHelper();
 }
@@ -3014,14 +3245,9 @@ function nudgeSelected(dx, dy, dz) {
 function duplicateSelected(stackOnTop = false) {
   if (!selected) return;
   const d = selected.userData;
-  const { geo, label } = buildGeometry(d.type);
-  const mat = createMaterial(d.colorHex || currentColor, d.matKind || currentMatKind);
-  const clone = new THREE.Mesh(geo, mat);
-  clone.castShadow = true;
-  clone.receiveShadow = true;
+  const { obj: clone } = buildObject3D(d.type, d.colorHex || currentColor, d.matKind || currentMatKind);
   clone.scale.copy(selected.scale);
   clone.rotation.copy(selected.rotation);
-  clone.userData = { ...d, label };
 
   const box = new THREE.Box3().setFromObject(selected);
   const size = new THREE.Vector3();
@@ -3029,7 +3255,7 @@ function duplicateSelected(stackOnTop = false) {
   if (stackOnTop) {
     clone.position.set(selected.position.x, selected.position.y + size.y, selected.position.z);
   } else {
-    clone.position.set(selected.position.x + Math.max(1, size.x), selected.position.y, selected.position.z);
+    clone.position.set(selected.position.x + Math.max(1.2, size.x + 0.3), selected.position.y, selected.position.z);
   }
   scene.add(clone);
   shapes.push(clone);
@@ -3096,8 +3322,13 @@ document.querySelectorAll('#mat3dTabs .pal-tab').forEach((btn) => {
     document.querySelectorAll('#mat3dTabs .pal-tab').forEach((b) => b.classList.toggle('active', b === btn));
     if (selected) {
       selected.userData.matKind = currentMatKind;
-      selected.material.dispose();
-      selected.material = createMaterial(selected.userData.colorHex || currentColor, currentMatKind);
+      selected.traverse((child) => {
+        if (child.isMesh) {
+          const col = child.userData.primaryColor ? (selected.userData.colorHex || currentColor) : (child.userData.fixedColor || currentColor);
+          child.material.dispose();
+          child.material = createMaterial(col, currentMatKind);
+        }
+      });
     }
   };
 });
@@ -3107,16 +3338,14 @@ document.getElementById('stack3dBtn').onclick = () => duplicateSelected(true);
 document.getElementById('del3dBtn').onclick = () => {
   if (!selected) return;
   scene.remove(selected);
-  selected.geometry.dispose();
-  selected.material.dispose();
+  disposeObject3D(selected);
   shapes = shapes.filter((s) => s !== selected);
   selectShape(shapes.length ? shapes[shapes.length - 1] : null);
 };
 function clearAll3DShapes() {
   shapes.forEach((s) => {
     scene.remove(s);
-    s.geometry.dispose();
-    s.material.dispose();
+    disposeObject3D(s);
   });
   shapes = [];
   selectShape(null);
@@ -3151,7 +3380,11 @@ window.Chroma3D = {
     currentColor = hex;
     if (active && selected) {
       selected.userData.colorHex = hex;
-      selected.material.color.set(hex);
+      selected.traverse((child) => {
+        if (child.isMesh && child.userData.primaryColor) {
+          child.material.color.set(hex);
+        }
+      });
     }
   },
   clearAll() {
