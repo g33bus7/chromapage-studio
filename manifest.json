@@ -1,0 +1,17 @@
+{
+  "name": "ChromaPage — Photo Coloring Studio",
+  "short_name": "ChromaPage",
+  "description": "Turn any photo into a detailed coloring page or color high-detail cartoon scenes with auto-saved My Album progress.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4f0e8",
+  "theme_color": "#d95d39",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
