@@ -360,6 +360,65 @@
     font-weight: 700; font-size: 15px; z-index: 12; border-radius: 6px;
   }
   .loading-badge.show { display: flex; }
+
+  /* Inspo Wheel */
+  .inspo-modal { max-width: 560px; }
+  .inspo-body {
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+    padding: 16px 20px 22px;
+  }
+  .inspo-packs { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .wheel-wrap {
+    position: relative; width: 320px; height: 320px; max-width: 78vw; max-height: 78vw;
+    display: grid; place-items: center;
+  }
+  #wheelCanvas {
+    width: 100%; height: 100%; display: block; cursor: pointer;
+    filter: drop-shadow(0 8px 18px rgba(30,27,24,0.16));
+  }
+  .wheel-pointer {
+    position: absolute; top: -8px; left: 50%; transform: translateX(-50%);
+    width: 0; height: 0;
+    border-left: 14px solid transparent;
+    border-right: 14px solid transparent;
+    border-top: 26px solid var(--ink);
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.25));
+    z-index: 4;
+  }
+  .wheel-hub {
+    position: absolute; width: 58px; height: 58px; border-radius: 50%;
+    background: #fff; border: 4px solid var(--ink);
+    display: grid; place-items: center; font-weight: 800; font-size: 12px;
+    color: var(--ink); cursor: pointer; z-index: 5;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.18);
+  }
+  .wheel-hub:active { transform: scale(0.95); }
+  .inspo-result {
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 14px; padding: 14px 16px; text-align: center;
+  }
+  .inspo-result-main {
+    font-family: 'Fraunces', serif; font-size: 21px; font-weight: 700;
+    color: var(--ink); margin-bottom: 4px;
+  }
+  .inspo-result-twist { font-size: 12.5px; color: var(--ink-muted); font-weight: 500; }
+  .inspo-actions { display: flex; gap: 10px; width: 100%; }
+  .inspo-actions .btn { flex: 1; justify-content: center; }
+
+  .inspo-chip {
+    position: absolute; top: 12px; left: 14px;
+    background: rgba(255,255,255,0.94); border: 1px solid var(--border);
+    color: var(--ink); font-size: 12px; font-weight: 700;
+    padding: 6px 8px 6px 12px; border-radius: 999px;
+    display: none; align-items: center; gap: 8px;
+    box-shadow: var(--shadow-sm); z-index: 17; max-width: calc(100% - 28px);
+  }
+  .inspo-chip.show { display: flex; }
+  .inspo-chip button {
+    border: none; background: var(--surface-2); color: var(--ink-muted);
+    width: 22px; height: 22px; border-radius: 50%; cursor: pointer;
+    font-size: 11px; font-weight: 700; display: grid; place-items: center;
+  }
 </style>
 </head>
 <body>
@@ -410,6 +469,7 @@
         <button class="tool-btn" data-tool="shape-circle"><span class="tool-emoji">⭕</span>Circle</button>
         <button class="tool-btn" data-tool="shape-rect"><span class="tool-emoji">⬜</span>Box</button>
         <button class="tool-btn" id="blankPageBtn" type="button"><span class="tool-emoji">📄</span>Blank Page</button>
+        <button class="tool-btn" id="inspoWheelBtn" type="button" style="grid-column: span 2;"><span class="tool-emoji">🎡</span>Inspo Wheel</button>
       </div>
     </div>
 
@@ -462,6 +522,10 @@
 
   <!-- Center Stage -->
   <section class="stage" id="stage">
+    <div class="inspo-chip" id="inspoPromptChip">
+      <span id="inspoPromptText">🎡 Draw: T-Rex</span>
+      <button type="button" id="closeInspoChip" title="Hide prompt">✕</button>
+    </div>
     <div class="lock-banner" id="lockBanner">
       <span>🔒 Spot Locked — staying inside lines</span>
       <button type="button" id="unlockSpotBtn">Unlock</button>
@@ -545,6 +609,32 @@
         <div style="font-size:40px; margin-bottom:10px;">🎨</div>
         <div style="font-weight:700; color:var(--ink); margin-bottom:4px;">Your album is empty</div>
         <div>Start coloring any gallery picture or your own photo—your progress saves here automatically so you never have to restart.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Inspo Wheel Modal -->
+<div class="modal-backdrop" id="inspoModal">
+  <div class="modal inspo-modal">
+    <div class="modal-head">
+      <h2>🎡 Drawing Inspo Wheel</h2>
+      <button class="btn" id="closeInspoBtn">✕ Close</button>
+    </div>
+    <div class="modal-body inspo-body">
+      <div class="inspo-packs" id="inspoPacks"></div>
+      <div class="wheel-wrap">
+        <div class="wheel-pointer"></div>
+        <canvas id="wheelCanvas" width="600" height="600"></canvas>
+        <button class="wheel-hub" id="wheelHubBtn" type="button">SPIN</button>
+      </div>
+      <div class="inspo-result">
+        <div class="inspo-result-main" id="inspoResultMain">Spin the wheel for a drawing idea!</div>
+        <div class="inspo-result-twist" id="inspoResultTwist">Tap SPIN or tap the wheel to land on something cool to draw.</div>
+      </div>
+      <div class="inspo-actions">
+        <button class="btn" id="spinWheelBtn" type="button">🎡 Spin Wheel</button>
+        <button class="btn btn-primary" id="drawInspoBtn" type="button" disabled>✏️ Draw This!</button>
       </div>
     </div>
   </div>
@@ -1809,6 +1899,197 @@
   window.addEventListener('wheel', (e) => {
     if (e.ctrlKey) e.preventDefault();
   }, { passive: false });
+
+  // ---------- Drawing Inspo Wheel ----------
+  const INSPO_PACKS = {
+    'All Mix': [
+      { emoji: '🦖', label: 'T-Rex Volcano' },
+      { emoji: '🐱', label: 'Samurai Cat' },
+      { emoji: '🚀', label: 'Space Station' },
+      { emoji: '🐉', label: 'Crystal Dragon' },
+      { emoji: '🏰', label: 'Floating Castle' },
+      { emoji: '🏴‍☠️', label: 'Pirate Ship' },
+      { emoji: '🤖', label: 'Robot Dog' },
+      { emoji: '🦊', label: 'Neon Fox' },
+      { emoji: '🚂', label: 'Magic Train' },
+      { emoji: '🍄', label: 'Mushroom House' }
+    ],
+    'Creatures': [
+      { emoji: '🦖', label: 'Roaring T-Rex' },
+      { emoji: '🐉', label: 'Fire Dragon' },
+      { emoji: '🦉', label: 'Wizard Owl' },
+      { emoji: '🐺', label: 'Arctic Wolf' },
+      { emoji: '🐙', label: 'Giant Kraken' },
+      { emoji: '🦅', label: 'Rising Phoenix' },
+      { emoji: '🦈', label: 'Cyber Shark' },
+      { emoji: '🐢', label: 'Island Turtle' },
+      { emoji: '🦄', label: 'Armored Unicorn' },
+      { emoji: '🐯', label: 'Ninja Tiger' }
+    ],
+    'Worlds & Rides': [
+      { emoji: '🌳', label: 'Mega Treehouse' },
+      { emoji: '🚢', label: 'Airship Galleon' },
+      { emoji: '🏎️', label: 'Hover Racecar' },
+      { emoji: '🌊', label: 'Submarine Reef' },
+      { emoji: '🏯', label: 'Pagoda Bridge' },
+      { emoji: '🛸', label: 'UFO Abduction' },
+      { emoji: '🏔️', label: 'Ice Fortress' },
+      { emoji: '🏜️', label: 'Desert Oasis' },
+      { emoji: '🎡', label: 'Sky Carnival' },
+      { emoji: '🤖', label: 'Giant Mech Suit' }
+    ]
+  };
+  const INSPO_TWISTS = [
+    'Bonus twist: Add lightning or a dramatic sky!',
+    'Bonus twist: Draw it at night with a glowing moon!',
+    'Bonus twist: Hide a tiny secret door or treasure!',
+    'Bonus twist: Add neon or glitter highlights!',
+    'Bonus twist: Put a tiny sidekick character in the corner!',
+    'Bonus twist: Make it look like a comic book cover!'
+  ];
+  const WHEEL_COLORS = ['#e76f51','#2a9d8f','#e9c46a','#457b9d','#9b5de5','#f4a261','#4f9d69','#e63946','#00b4d8','#b56576'];
+
+  const wheelCanvas = document.getElementById('wheelCanvas');
+  const wCtx = wheelCanvas.getContext('2d');
+  let inspoPackName = 'All Mix';
+  let wheelAngle = 0;
+  let wheelSpinning = false;
+  let currentInspoPick = null;
+
+  function renderInspoPacks() {
+    const wrap = document.getElementById('inspoPacks');
+    wrap.innerHTML = '';
+    Object.keys(INSPO_PACKS).forEach((name) => {
+      const b = document.createElement('button');
+      b.className = 'pal-tab' + (inspoPackName === name ? ' active' : '');
+      b.textContent = name;
+      b.onclick = () => {
+        if (wheelSpinning) return;
+        inspoPackName = name;
+        currentInspoPick = null;
+        document.getElementById('drawInspoBtn').disabled = true;
+        document.getElementById('inspoResultMain').textContent = 'Spin the wheel for a drawing idea!';
+        document.getElementById('inspoResultTwist').textContent = 'Tap SPIN or tap the wheel to land on something cool to draw.';
+        renderInspoPacks();
+        drawWheel();
+      };
+      wrap.appendChild(b);
+    });
+  }
+
+  function drawWheel() {
+    const items = INSPO_PACKS[inspoPackName];
+    const n = items.length;
+    const arc = (Math.PI * 2) / n;
+    const cx = 300, cy = 300, r = 286;
+
+    wCtx.clearRect(0, 0, 600, 600);
+    wCtx.save();
+    wCtx.translate(cx, cy);
+    wCtx.rotate(wheelAngle);
+
+    for (let i = 0; i < n; i++) {
+      const a0 = i * arc;
+      const a1 = a0 + arc;
+      wCtx.beginPath();
+      wCtx.moveTo(0, 0);
+      wCtx.arc(0, 0, r, a0, a1);
+      wCtx.closePath();
+      wCtx.fillStyle = WHEEL_COLORS[i % WHEEL_COLORS.length];
+      wCtx.fill();
+      wCtx.lineWidth = 4;
+      wCtx.strokeStyle = '#ffffff';
+      wCtx.stroke();
+
+      // Label
+      wCtx.save();
+      wCtx.rotate(a0 + arc / 2);
+      wCtx.textAlign = 'right';
+      wCtx.textBaseline = 'middle';
+      wCtx.fillStyle = '#ffffff';
+      wCtx.font = '700 21px "Plus Jakarta Sans", sans-serif';
+      wCtx.shadowColor = 'rgba(0,0,0,0.35)';
+      wCtx.shadowBlur = 4;
+      wCtx.fillText(`${items[i].emoji} ${items[i].label}`, r - 20, 0);
+      wCtx.restore();
+    }
+
+    // Outer rim
+    wCtx.beginPath();
+    wCtx.arc(0, 0, r, 0, Math.PI * 2);
+    wCtx.lineWidth = 8;
+    wCtx.strokeStyle = '#1e1b18';
+    wCtx.stroke();
+    wCtx.restore();
+  }
+
+  function spinInspoWheel() {
+    if (wheelSpinning) return;
+    wheelSpinning = true;
+    document.getElementById('drawInspoBtn').disabled = true;
+    document.getElementById('inspoResultMain').textContent = 'Spinning…';
+    document.getElementById('inspoResultTwist').textContent = 'Where will it land?';
+
+    const startAngle = wheelAngle;
+    const extraSpins = (5 + Math.random() * 3) * Math.PI * 2;
+    const randomOffset = Math.random() * Math.PI * 2;
+    const totalDelta = extraSpins + randomOffset;
+    const duration = 3100;
+    const t0 = performance.now();
+
+    function frame(now) {
+      const t = Math.min(1, (now - t0) / duration);
+      // Cubic ease-out for natural wheel deceleration
+      const ease = 1 - Math.pow(1 - t, 3);
+      wheelAngle = startAngle + totalDelta * ease;
+      drawWheel();
+
+      if (t < 1) {
+        requestAnimationFrame(frame);
+      } else {
+        wheelSpinning = false;
+        wheelAngle = wheelAngle % (Math.PI * 2);
+        const items = INSPO_PACKS[inspoPackName];
+        const arc = (Math.PI * 2) / items.length;
+        // Pointer is at top (-PI/2)
+        const pointerAngle = ((Math.PI * 1.5 - wheelAngle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+        const idx = Math.floor(pointerAngle / arc) % items.length;
+        const pick = items[idx];
+        const twist = INSPO_TWISTS[Math.floor(Math.random() * INSPO_TWISTS.length)];
+        currentInspoPick = pick;
+        document.getElementById('inspoResultMain').textContent = `${pick.emoji} ${pick.label}`;
+        document.getElementById('inspoResultTwist').textContent = twist;
+        document.getElementById('drawInspoBtn').disabled = false;
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  document.getElementById('inspoWheelBtn').onclick = () => {
+    renderInspoPacks();
+    drawWheel();
+    document.getElementById('inspoModal').classList.add('open');
+    document.getElementById('leftPanel').classList.remove('open');
+  };
+  document.getElementById('closeInspoBtn').onclick = () => {
+    document.getElementById('inspoModal').classList.remove('open');
+  };
+  document.getElementById('spinWheelBtn').onclick = spinInspoWheel;
+  document.getElementById('wheelHubBtn').onclick = spinInspoWheel;
+  wheelCanvas.onclick = spinInspoWheel;
+
+  document.getElementById('drawInspoBtn').onclick = async () => {
+    if (!currentInspoPick) return;
+    const pick = currentInspoPick;
+    document.getElementById('inspoModal').classList.remove('open');
+    await startBlankDrawing();
+    state.currentTitle = pick.label;
+    document.getElementById('inspoPromptText').textContent = `🎡 Draw: ${pick.emoji} ${pick.label}`;
+    document.getElementById('inspoPromptChip').classList.add('show');
+  };
+  document.getElementById('closeInspoChip').onclick = () => {
+    document.getElementById('inspoPromptChip').classList.remove('show');
+  };
 
   // ---------- Init ----------
   renderPalettes();
