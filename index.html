@@ -366,6 +366,7 @@
   <div class="top-actions">
     <input type="file" id="photoInput" accept="image/*" hidden />
     <button class="btn btn-primary" id="insertPhotoBtn" title="Insert a photo from your device or Drive">📷 Insert Photo</button>
+    <button class="btn" id="colorModeBtn" title="Switch back to coloring">🎨 Color</button>
     <button class="btn" id="newDrawingBtn" title="Start a blank drawing page">✏️ Draw</button>
     <button class="btn" id="openGalleryBtn" title="Browse Cartoon Coloring Gallery">🖼️ Gallery</button>
     <button class="btn" id="openAlbumBtn" title="Resume saved progress">📚 My Album <span class="badge-count" id="albumCount">0</span></button>
@@ -717,7 +718,18 @@
     markDirtyAndSave();
   }
 
+  let savedColoringSnapshot = null;
+
   async function startBlankDrawing() {
+    if (state.currentSourceType !== 'drawing') {
+      savedColoringSnapshot = {
+        docId: state.currentDocId,
+        title: state.currentTitle,
+        sourceType: state.currentSourceType,
+        color: cCtx.getImageData(0, 0, W, H),
+        line: lCtx.getImageData(0, 0, W, H)
+      };
+    }
     if (state.dirty) await saveCurrentToAlbum();
     lCtx.clearRect(0, 0, W, H);
     clearColorLayer();
@@ -736,7 +748,38 @@
     document.getElementById('brushSizeVal').textContent = '6 px';
     setTool('ink');
     fitToStage();
-    showHint('✏️ Blank drawing page ready! Draw with Outline Pen, then Fill to color it in', 3400);
+    showHint('✏️ Blank drawing page ready! Tap 🎨 Color anytime to go back to coloring', 3400);
+  }
+
+  async function returnToColoring() {
+    if (state.currentSourceType === 'drawing') {
+      if (state.dirty) await saveCurrentToAlbum();
+      if (savedColoringSnapshot) {
+        cCtx.putImageData(savedColoringSnapshot.color, 0, 0);
+        lCtx.putImageData(savedColoringSnapshot.line, 0, 0);
+        rebuildLineMask();
+        state.currentDocId = savedColoringSnapshot.docId;
+        state.currentTitle = savedColoringSnapshot.title;
+        state.currentSourceType = savedColoringSnapshot.sourceType;
+        state.history = []; state.historyIdx = -1;
+        pushHistory();
+        state.dirty = false;
+        setTool('fill');
+        fitToStage();
+        showHint('🎨 Back to coloring! Your drawing was saved to My Album', 2800);
+        return;
+      }
+      setTool('fill');
+      document.getElementById('galleryModal').classList.add('open');
+      return;
+    }
+    // Already on a coloring page: switch to Fill tool if using a drawing tool, else open Gallery
+    if (['ink', 'pencil', 'shape-line', 'shape-circle', 'shape-rect', 'pan'].includes(state.tool)) {
+      setTool('fill');
+      showHint('🎨 Coloring mode active!', 2000);
+    } else {
+      document.getElementById('galleryModal').classList.add('open');
+    }
   }
 
   // ---------- Load Gallery Raster Coloring Page ----------
@@ -1633,6 +1676,7 @@
     };
   });
 
+  document.getElementById('colorModeBtn').onclick = () => returnToColoring();
   document.getElementById('newDrawingBtn').onclick = () => startBlankDrawing();
   document.getElementById('blankPageBtn').onclick = () => {
     startBlankDrawing();
