@@ -474,13 +474,14 @@
     <button class="btn btn-icon" id="undoBtn" title="Undo" disabled>↩️</button>
     <button class="btn btn-icon" id="redoBtn" title="Redo" disabled>↪️</button>
     <button class="btn" id="exportBtn" title="Download finished PNG">⬇️ Save PNG</button>
-    <button class="btn btn-done" id="doneBtn" title="Mark artwork as done and save to My Album">✅ Done</button>
   </div>
 </header>
 
 <main class="workspace">
   <!-- Left Panel -->
   <aside class="panel" id="leftPanel">
+    <button class="btn btn-done" id="doneBtn" style="width:100%; justify-content:center; font-size:14px; min-height:44px;" title="Mark artwork as done and save to My Album">✅ Done</button>
+
     <div>
       <p class="sec-title">Coloring Tools</p>
       <div class="tool-grid" id="toolGrid">
@@ -2315,6 +2316,7 @@
   }
 
   document.getElementById('doneBtn').onclick = async () => {
+    document.getElementById('leftPanel').classList.remove('open');
     state.currentCompleted = true;
     await saveCurrentToAlbum();
     document.getElementById('donePreviewImg').src = renderCompositeDataUrl();
