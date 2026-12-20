@@ -15,6 +15,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
 <style>
   :root {
     --bg: #f4f0e8;
@@ -487,6 +495,39 @@
     65% { transform: scale(1.1) rotate(2deg); opacity: 1; }
     100% { transform: scale(1) rotate(0deg); opacity: 1; }
   }
+
+  /* 3D Studio Mode */
+  .btn-mode-active {
+    background: var(--accent-soft); border-color: var(--accent); color: var(--accent-hover);
+  }
+  .stage-3d {
+    position: relative;
+    background: linear-gradient(180deg, #e7eff8 0%, #f5f2eb 100%);
+    overflow: hidden;
+    touch-action: none;
+  }
+  #mount3d {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    touch-action: none;
+  }
+  #mount3d canvas { display: block; width: 100% !important; height: 100% !important; touch-action: none; }
+  .nudge-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+  }
+  .nudge-btn {
+    border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+    border-radius: 9px; min-height: 36px; font-family: inherit; font-size: 12px; font-weight: 700;
+    cursor: pointer; display: grid; place-items: center; touch-action: manipulation;
+  }
+  .nudge-btn:hover { background: var(--surface-2); }
+  .nudge-btn:active { transform: scale(0.95); }
+  .sel-pill {
+    position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+    background: rgba(255,255,255,0.92); backdrop-filter: blur(8px);
+    border: 1px solid var(--border); color: var(--ink);
+    font-size: 12px; font-weight: 700; padding: 6px 14px; border-radius: 999px;
+    box-shadow: var(--shadow-sm); z-index: 15; white-space: nowrap;
+  }
 </style>
 </head>
 <body>
@@ -501,8 +542,9 @@
   <div class="top-actions">
     <input type="file" id="photoInput" accept="image/*" hidden />
     <button class="btn btn-primary" id="insertPhotoBtn" title="Insert a photo from your device or Drive">📷 Insert Photo</button>
-    <button class="btn" id="colorModeBtn" title="Switch back to coloring">🎨 Color</button>
+    <button class="btn btn-mode-active" id="colorModeBtn" title="Switch back to coloring">🎨 Color</button>
     <button class="btn" id="newDrawingBtn" title="Start a blank drawing page">✏️ Draw</button>
+    <button class="btn" id="mode3dBtn" title="Build anything with 3D shapes">🧊 3D</button>
     <button class="btn" id="openGalleryBtn" title="Browse Cartoon Coloring Gallery">🖼️ Gallery</button>
     <button class="btn" id="openAlbumBtn" title="Resume saved progress">📚 My Album <span class="badge-count" id="albumCount">0</span></button>
     <button class="btn btn-icon" id="undoBtn" title="Undo" disabled>↩️</button>
@@ -516,76 +558,150 @@
   <aside class="panel" id="leftPanel">
     <button class="btn btn-done" id="doneBtn" style="width:100%; justify-content:center; font-size:14px; min-height:44px;" title="Mark artwork as done and save to My Album">✅ Done</button>
 
-    <div>
-      <p class="sec-title">Coloring Tools</p>
-      <div class="tool-grid" id="toolGrid">
-        <button class="tool-btn active" data-tool="fill"><span class="tool-emoji">🪣</span>Fill</button>
-        <button class="tool-btn" data-tool="marker"><span class="tool-emoji">🖊️</span>Marker</button>
-        <button class="tool-btn" data-tool="crayon"><span class="tool-emoji">🖍️</span>Crayon</button>
-        <button class="tool-btn" data-tool="wash"><span class="tool-emoji">💧</span>Watercolor</button>
-        <button class="tool-btn" data-tool="glitter"><span class="tool-emoji">✨</span>Glitter</button>
-        <button class="tool-btn" data-tool="eraser"><span class="tool-emoji">🧽</span>Eraser</button>
-        <button class="tool-btn" data-tool="pan"><span class="tool-emoji">✋</span>Move / Pan</button>
-        <button class="tool-btn" id="lockSpotBtn" type="button"><span class="tool-emoji">🎯</span><span id="lockSpotLabel">Lock Spot</span></button>
+    <div id="panel2dControls" style="display:flex; flex-direction:column; gap:15px;">
+      <div>
+        <p class="sec-title">Coloring Tools</p>
+        <div class="tool-grid" id="toolGrid">
+          <button class="tool-btn active" data-tool="fill"><span class="tool-emoji">🪣</span>Fill</button>
+          <button class="tool-btn" data-tool="marker"><span class="tool-emoji">🖊️</span>Marker</button>
+          <button class="tool-btn" data-tool="crayon"><span class="tool-emoji">🖍️</span>Crayon</button>
+          <button class="tool-btn" data-tool="wash"><span class="tool-emoji">💧</span>Watercolor</button>
+          <button class="tool-btn" data-tool="glitter"><span class="tool-emoji">✨</span>Glitter</button>
+          <button class="tool-btn" data-tool="eraser"><span class="tool-emoji">🧽</span>Eraser</button>
+          <button class="tool-btn" data-tool="pan"><span class="tool-emoji">✋</span>Move / Pan</button>
+          <button class="tool-btn" id="lockSpotBtn" type="button"><span class="tool-emoji">🎯</span><span id="lockSpotLabel">Lock Spot</span></button>
+        </div>
+      </div>
+
+      <div>
+        <p class="sec-title">Drawing Tools</p>
+        <div class="tool-grid" id="drawToolGrid">
+          <button class="tool-btn" data-tool="pencil"><span class="tool-emoji">✏️</span>Pencil</button>
+          <button class="tool-btn" data-tool="ink"><span class="tool-emoji">✒️</span>Outline Pen</button>
+          <button class="tool-btn" data-tool="shape-line"><span class="tool-emoji">📏</span>Line</button>
+          <button class="tool-btn" data-tool="shape-circle"><span class="tool-emoji">⭕</span>Circle</button>
+          <button class="tool-btn" data-tool="shape-rect"><span class="tool-emoji">⬜</span>Box</button>
+          <button class="tool-btn" id="blankPageBtn" type="button"><span class="tool-emoji">📄</span>Blank Page</button>
+          <button class="tool-btn" id="inspoWheelBtn" type="button" style="grid-column: span 2; display: none;"><span class="tool-emoji">🎡</span>Inspo Wheel</button>
+        </div>
+      </div>
+
+      <div class="control-box">
+        <div class="slider-row">
+          <div class="slider-head"><span>Brush / Pen Size</span><span id="brushSizeVal">18 px</span></div>
+          <input type="range" id="brushSize" min="2" max="72" value="18" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Fill Tolerance</span><span id="fillTolVal">42</span></div>
+          <input type="range" id="fillTol" min="10" max="90" value="42" />
+        </div>
+        <label class="toggle-row">
+          <span>Stay Inside Lines</span>
+          <input type="checkbox" id="stayInLines" />
+        </label>
+        <label class="toggle-row">
+          <span>Shapes as Fillable Lines</span>
+          <input type="checkbox" id="shapesAsOutlines" checked />
+        </label>
+      </div>
+
+      <div class="control-box" id="photoSettingsBox" style="display:none;">
+        <p class="sec-title" style="margin-bottom:2px;">Photo Line-Art Detail</p>
+        <div class="slider-row">
+          <div class="slider-head"><span>Detail Level</span><span id="detailVal">High</span></div>
+          <input type="range" id="photoDetail" min="1" max="5" value="4" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Line Thinness</span><span id="thinVal">Thin</span></div>
+          <input type="range" id="photoThin" min="1" max="3" value="1" />
+        </div>
+        <label class="toggle-row">
+          <span>Separate Fill Regions</span>
+          <input type="checkbox" id="closeGaps" checked />
+        </label>
+        <button class="btn" id="reprocessPhotoBtn" style="width:100%; justify-content:center;">🔄 Re-extract Lines</button>
+      </div>
+
+      <div class="control-box">
+        <p class="sec-title" style="margin-bottom:2px;">Tablet Gestures</p>
+        <div style="font-size:12px; color:var(--ink-muted); line-height:1.5;">
+          • <strong>2-finger tap</strong> (or <strong>Lock Spot</strong>) to lock/unlock inside a spot's lines.<br/>
+          • <strong>Double-tap</strong> anywhere to zoom in/out.<br/>
+          • <strong>Pinch</strong> with two fingers to zoom &amp; pan.<br/>
+          • Progress auto-saves to <strong>My Album</strong>.
+        </div>
       </div>
     </div>
 
-    <div>
-      <p class="sec-title">Drawing Tools</p>
-      <div class="tool-grid" id="drawToolGrid">
-        <button class="tool-btn" data-tool="pencil"><span class="tool-emoji">✏️</span>Pencil</button>
-        <button class="tool-btn" data-tool="ink"><span class="tool-emoji">✒️</span>Outline Pen</button>
-        <button class="tool-btn" data-tool="shape-line"><span class="tool-emoji">📏</span>Line</button>
-        <button class="tool-btn" data-tool="shape-circle"><span class="tool-emoji">⭕</span>Circle</button>
-        <button class="tool-btn" data-tool="shape-rect"><span class="tool-emoji">⬜</span>Box</button>
-        <button class="tool-btn" id="blankPageBtn" type="button"><span class="tool-emoji">📄</span>Blank Page</button>
-        <button class="tool-btn" id="inspoWheelBtn" type="button" style="grid-column: span 2; display: none;"><span class="tool-emoji">🎡</span>Inspo Wheel</button>
+    <!-- 3D Builder Left Controls -->
+    <div id="panel3dControls" style="display:none; flex-direction:column; gap:14px;">
+      <div>
+        <p class="sec-title">Add 3D Shapes</p>
+        <div class="tool-grid" id="shape3dGrid">
+          <button class="tool-btn" data-shape3d="cube"><span class="tool-emoji">🧊</span>Cube</button>
+          <button class="tool-btn" data-shape3d="sphere"><span class="tool-emoji">⚪</span>Sphere</button>
+          <button class="tool-btn" data-shape3d="cylinder"><span class="tool-emoji">🛢️</span>Cylinder</button>
+          <button class="tool-btn" data-shape3d="cone"><span class="tool-emoji">🔺</span>Cone</button>
+          <button class="tool-btn" data-shape3d="pyramid"><span class="tool-emoji">📐</span>Pyramid</button>
+          <button class="tool-btn" data-shape3d="torus"><span class="tool-emoji">🍩</span>Ring</button>
+          <button class="tool-btn" data-shape3d="slab"><span class="tool-emoji">🧱</span>Wall / Slab</button>
+          <button class="tool-btn" data-shape3d="wedge"><span class="tool-emoji">⛰️</span>Ramp</button>
+          <button class="tool-btn" data-shape3d="capsule"><span class="tool-emoji">💊</span>Capsule</button>
+          <button class="tool-btn" data-shape3d="gem"><span class="tool-emoji">💎</span>Gem</button>
+        </div>
       </div>
-    </div>
 
-    <div class="control-box">
-      <div class="slider-row">
-        <div class="slider-head"><span>Brush / Pen Size</span><span id="brushSizeVal">18 px</span></div>
-        <input type="range" id="brushSize" min="2" max="72" value="18" />
+      <div class="control-box" id="transform3dBox">
+        <p class="sec-title" style="margin-bottom:2px;">Move Selected Shape</p>
+        <div class="nudge-grid">
+          <button class="nudge-btn" id="nudgeUpY" title="Move Up">⬆️ Up</button>
+          <button class="nudge-btn" id="nudgeBack" title="Move Back">▲ Back</button>
+          <button class="nudge-btn" id="nudgeDownY" title="Move Down">⬇️ Down</button>
+          <button class="nudge-btn" id="nudgeLeft" title="Move Left">◀ Left</button>
+          <button class="nudge-btn" id="nudgeFwd" title="Move Forward">▼ Fwd</button>
+          <button class="nudge-btn" id="nudgeRight" title="Move Right">▶ Right</button>
+        </div>
+        <label class="toggle-row">
+          <span>Snap to Grid</span>
+          <input type="checkbox" id="snap3dGrid" checked />
+        </label>
+        <div class="slider-row">
+          <div class="slider-head"><span>Width (X)</span><span id="sx3dVal">1.0</span></div>
+          <input type="range" id="sx3d" min="0.2" max="5" step="0.1" value="1" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Height (Y)</span><span id="sy3dVal">1.0</span></div>
+          <input type="range" id="sy3d" min="0.2" max="5" step="0.1" value="1" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Depth (Z)</span><span id="sz3dVal">1.0</span></div>
+          <input type="range" id="sz3d" min="0.2" max="5" step="0.1" value="1" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Turn / Rotate</span><span id="ry3dVal">0°</span></div>
+          <input type="range" id="ry3d" min="0" max="360" step="15" value="0" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Tilt (X)</span><span id="rx3dVal">0°</span></div>
+          <input type="range" id="rx3d" min="0" max="360" step="15" value="0" />
+        </div>
       </div>
-      <div class="slider-row">
-        <div class="slider-head"><span>Fill Tolerance</span><span id="fillTolVal">42</span></div>
-        <input type="range" id="fillTol" min="10" max="90" value="42" />
-      </div>
-      <label class="toggle-row">
-        <span>Stay Inside Lines</span>
-        <input type="checkbox" id="stayInLines" />
-      </label>
-      <label class="toggle-row">
-        <span>Shapes as Fillable Lines</span>
-        <input type="checkbox" id="shapesAsOutlines" checked />
-      </label>
-    </div>
 
-    <div class="control-box" id="photoSettingsBox" style="display:none;">
-      <p class="sec-title" style="margin-bottom:2px;">Photo Line-Art Detail</p>
-      <div class="slider-row">
-        <div class="slider-head"><span>Detail Level</span><span id="detailVal">High</span></div>
-        <input type="range" id="photoDetail" min="1" max="5" value="4" />
+      <div class="control-box">
+        <p class="sec-title" style="margin-bottom:2px;">Material Finish</p>
+        <div class="palette-tabs" id="mat3dTabs" style="margin-bottom:0;">
+          <button class="pal-tab active" data-mat3d="matte">Matte</button>
+          <button class="pal-tab" data-mat3d="glossy">Shiny</button>
+          <button class="pal-tab" data-mat3d="metal">Metal</button>
+          <button class="pal-tab" data-mat3d="glass">Glass</button>
+        </div>
       </div>
-      <div class="slider-row">
-        <div class="slider-head"><span>Line Thinness</span><span id="thinVal">Thin</span></div>
-        <input type="range" id="photoThin" min="1" max="3" value="1" />
-      </div>
-      <label class="toggle-row">
-        <span>Separate Fill Regions</span>
-        <input type="checkbox" id="closeGaps" checked />
-      </label>
-      <button class="btn" id="reprocessPhotoBtn" style="width:100%; justify-content:center;">🔄 Re-extract Lines</button>
-    </div>
 
-    <div class="control-box">
-      <p class="sec-title" style="margin-bottom:2px;">Tablet Gestures</p>
-      <div style="font-size:12px; color:var(--ink-muted); line-height:1.5;">
-        • <strong>2-finger tap</strong> (or <strong>Lock Spot</strong>) to lock/unlock inside a spot's lines.<br/>
-        • <strong>Double-tap</strong> anywhere to zoom in/out.<br/>
-        • <strong>Pinch</strong> with two fingers to zoom &amp; pan.<br/>
-        • Progress auto-saves to <strong>My Album</strong>.
+      <div class="tool-grid">
+        <button class="btn" id="dup3dBtn" style="justify-content:center;">📋 Copy</button>
+        <button class="btn" id="stack3dBtn" style="justify-content:center;">⬆️ Stack</button>
+        <button class="btn" id="del3dBtn" style="justify-content:center; color:#b33a22;">🗑️ Delete</button>
+        <button class="btn" id="clear3dBtn" style="justify-content:center; color:#b33a22;">🧹 Clear All</button>
       </div>
     </div>
   </aside>
@@ -613,6 +729,17 @@
       <span class="zoom-label" id="zoomLabel">100%</span>
       <button class="hud-btn" id="zoomInBtn" title="Zoom In">+</button>
       <button class="hud-btn" id="zoomResetBtn" title="Fit Screen" style="width:auto; padding:0 11px; border-radius:999px; font-size:12px;">Fit</button>
+    </div>
+  </section>
+
+  <!-- 3D Studio Stage -->
+  <section class="stage-3d" id="stage3d" style="display:none;">
+    <div class="sel-pill" id="sel3dPill">Tap a shape to select • Drag to spin camera</div>
+    <div id="mount3d"></div>
+    <div class="stage-hud">
+      <button class="hud-btn" id="resetCam3dBtn" title="Reset 3D Camera" style="width:auto; padding:0 12px; border-radius:999px; font-size:12px;">🎥 Reset View</button>
+      <button class="hud-btn" id="rotQuick3dBtn" title="Rotate Selected 45°" style="width:auto; padding:0 11px; border-radius:999px; font-size:12px;">↻ 45°</button>
+      <span class="zoom-label" id="count3dLabel" style="min-width:66px;">0 shapes</span>
     </div>
   </section>
 
@@ -920,15 +1047,39 @@
   let savedColoringSnapshot = null;
 
   function updateModeUI() {
-    const isDraw = state.currentSourceType === 'drawing';
+    const is3d = !!state.in3DMode;
+    const isDraw = !is3d && state.currentSourceType === 'drawing';
+    const isColor = !is3d && !isDraw;
+
+    document.getElementById('stage').style.display = is3d ? 'none' : 'block';
+    document.getElementById('stage3d').style.display = is3d ? 'block' : 'none';
+    document.getElementById('panel2dControls').style.display = is3d ? 'none' : 'flex';
+    document.getElementById('panel3dControls').style.display = is3d ? 'flex' : 'none';
+
+    document.getElementById('colorModeBtn').classList.toggle('btn-mode-active', isColor);
+    document.getElementById('newDrawingBtn').classList.toggle('btn-mode-active', isDraw);
+    document.getElementById('mode3dBtn').classList.toggle('btn-mode-active', is3d);
+
     const inspoBtn = document.getElementById('inspoWheelBtn');
     if (inspoBtn) inspoBtn.style.display = isDraw ? 'flex' : 'none';
     if (!isDraw) {
       document.getElementById('inspoPromptChip').classList.remove('show');
     }
+    if (is3d && window.Chroma3D) {
+      window.Chroma3D.enter(state.color);
+    } else if (!is3d && window.Chroma3D) {
+      window.Chroma3D.exit();
+    }
+  }
+
+  async function enter3DMode() {
+    if (!state.in3DMode && state.dirty) await saveCurrentToAlbum();
+    state.in3DMode = true;
+    updateModeUI();
   }
 
   async function startBlankDrawing() {
+    state.in3DMode = false;
     if (state.currentSourceType !== 'drawing') {
       savedColoringSnapshot = {
         docId: state.currentDocId,
@@ -962,6 +1113,7 @@
   }
 
   async function returnToColoring() {
+    state.in3DMode = false;
     if (state.currentSourceType === 'drawing') {
       if (state.dirty) await saveCurrentToAlbum();
       if (savedColoringSnapshot) {
@@ -984,6 +1136,7 @@
     }
     updateModeUI();
     setTool('fill');
+    fitToStage();
     showHint('🎨 Coloring mode active!', 2000);
   }
 
@@ -1017,6 +1170,7 @@
       state.uploadedImg = null;
       document.getElementById('photoSettingsBox').style.display = 'none';
       state.currentDocId = 'doc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      state.in3DMode = false;
       state.currentTitle = scene.title;
       state.currentSourceType = 'gallery';
       state.currentCompleted = false;
@@ -1812,6 +1966,7 @@
     document.getElementById('activeColorHex').textContent = hex.toUpperCase();
     state.recentColors = [hex, ...state.recentColors.filter((c) => c.toLowerCase() !== hex.toLowerCase())].slice(0, 8);
     if (state.tool === 'eraser') setTool('marker');
+    if (window.Chroma3D) window.Chroma3D.setColor(hex);
     renderPalettes();
   }
 
@@ -1893,6 +2048,7 @@
 
   document.getElementById('colorModeBtn').onclick = () => returnToColoring();
   document.getElementById('newDrawingBtn').onclick = () => startBlankDrawing();
+  document.getElementById('mode3dBtn').onclick = () => enter3DMode();
   document.getElementById('blankPageBtn').onclick = () => {
     startBlankDrawing();
     document.getElementById('leftPanel').classList.remove('open');
@@ -1990,14 +2146,10 @@
   document.getElementById('closeAlbumBtn').onclick = () => document.getElementById('albumModal').classList.remove('open');
 
   document.getElementById('exportBtn').onclick = () => {
-    const out = document.createElement('canvas');
-    out.width = W; out.height = H;
-    const ctx = out.getContext('2d');
-    ctx.drawImage(colorCanvas, 0, 0);
-    ctx.drawImage(lineCanvas, 0, 0);
     const a = document.createElement('a');
-    a.download = (state.currentTitle || 'chromapage').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.png';
-    a.href = out.toDataURL('image/png');
+    const name = state.in3DMode ? 'my-3d-creation' : (state.currentTitle || 'chromapage').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    a.download = name + '.png';
+    a.href = renderCompositeDataUrl();
     a.click();
   };
 
@@ -2347,6 +2499,9 @@
 
   // ---------- Done Button & Showcase Modal ----------
   function renderCompositeDataUrl() {
+    if (state.in3DMode && window.Chroma3D) {
+      return window.Chroma3D.captureDataUrl();
+    }
     const out = document.createElement('canvas');
     out.width = W; out.height = H;
     const ctx = out.getContext('2d');
@@ -2357,6 +2512,12 @@
 
   document.getElementById('doneBtn').onclick = async () => {
     document.getElementById('leftPanel').classList.remove('open');
+    if (state.in3DMode) {
+      document.getElementById('donePreviewImg').src = renderCompositeDataUrl();
+      document.getElementById('doneTitleInput').value = 'My 3D Creation';
+      document.getElementById('doneModal').classList.add('open');
+      return;
+    }
     state.currentCompleted = true;
     await saveCurrentToAlbum();
     document.getElementById('donePreviewImg').src = renderCompositeDataUrl();
@@ -2552,9 +2713,24 @@
 
   document.getElementById('completePhotoBtn').onclick = async () => {
     const titleVal = document.getElementById('doneTitleInput').value.trim();
-    if (titleVal) state.currentTitle = titleVal;
-    state.currentCompleted = true;
-    await saveCurrentToAlbum();
+    if (state.in3DMode && window.Chroma3D) {
+      const snapUrl = window.Chroma3D.captureDataUrl();
+      await dbPut({
+        id: '3d_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        title: titleVal || 'My 3D Creation',
+        sourceType: '3d',
+        completed: true,
+        updatedAt: Date.now(),
+        thumbData: snapUrl,
+        colorData: snapUrl,
+        lineData: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='
+      });
+      await refreshAlbumBadge();
+    } else {
+      if (titleVal) state.currentTitle = titleVal;
+      state.currentCompleted = true;
+      await saveCurrentToAlbum();
+    }
     document.getElementById('doneModal').classList.remove('open');
     launchFireworksCelebration();
   };
@@ -2577,6 +2753,373 @@
   hint.classList.add('show');
   setTimeout(() => hint.classList.remove('show'), 3200);
 })();
+</script>
+
+<!-- Three.js 3D Studio Engine -->
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const mount = document.getElementById('mount3d');
+const selPill = document.getElementById('sel3dPill');
+const countLabel = document.getElementById('count3dLabel');
+
+let initialized = false;
+let active = false;
+let scene, camera, renderer, controls, raycaster, boxHelper;
+let shapes = [];
+let selected = null;
+let currentColor = '#d95d39';
+let currentMatKind = 'matte';
+let rafId = null;
+
+function createMaterial(colorHex, kind) {
+  const c = new THREE.Color(colorHex);
+  if (kind === 'glossy') {
+    return new THREE.MeshStandardMaterial({ color: c, roughness: 0.16, metalness: 0.08 });
+  }
+  if (kind === 'metal') {
+    return new THREE.MeshStandardMaterial({ color: c, roughness: 0.22, metalness: 0.85 });
+  }
+  if (kind === 'glass') {
+    return new THREE.MeshPhysicalMaterial({
+      color: c, roughness: 0.08, metalness: 0.0,
+      transmission: 0.65, transparent: true, opacity: 0.72, ior: 1.45
+    });
+  }
+  return new THREE.MeshStandardMaterial({ color: c, roughness: 0.72, metalness: 0.02 });
+}
+
+function buildGeometry(type) {
+  switch (type) {
+    case 'cube': return { geo: new THREE.BoxGeometry(1, 1, 1), baseY: 0.5, label: 'Cube' };
+    case 'sphere': return { geo: new THREE.SphereGeometry(0.55, 28, 20), baseY: 0.55, label: 'Sphere' };
+    case 'cylinder': return { geo: new THREE.CylinderGeometry(0.45, 0.45, 1.1, 28), baseY: 0.55, label: 'Cylinder' };
+    case 'cone': return { geo: new THREE.ConeGeometry(0.55, 1.15, 28), baseY: 0.575, label: 'Cone' };
+    case 'pyramid': return { geo: new THREE.ConeGeometry(0.65, 1.05, 4), baseY: 0.525, label: 'Pyramid' };
+    case 'torus': return { geo: new THREE.TorusGeometry(0.45, 0.16, 18, 36), baseY: 0.61, label: 'Ring' };
+    case 'slab': return { geo: new THREE.BoxGeometry(2.2, 0.28, 1.4), baseY: 0.14, label: 'Wall / Slab' };
+    case 'wedge': {
+      const s = new THREE.Shape();
+      s.moveTo(-0.6, -0.5); s.lineTo(0.6, -0.5); s.lineTo(-0.6, 0.5); s.closePath();
+      const geo = new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false });
+      geo.translate(0, 0, -0.5);
+      return { geo, baseY: 0.5, label: 'Ramp' };
+    }
+    case 'capsule': return { geo: new THREE.CapsuleGeometry(0.36, 0.6, 12, 24), baseY: 0.66, label: 'Capsule' };
+    case 'gem': return { geo: new THREE.DodecahedronGeometry(0.58, 0), baseY: 0.58, label: 'Gem' };
+    default: return { geo: new THREE.BoxGeometry(1, 1, 1), baseY: 0.5, label: 'Cube' };
+  }
+}
+
+function init3D() {
+  if (initialized) return;
+  initialized = true;
+
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color('#eef3f9');
+
+  const w = Math.max(1, mount.clientWidth);
+  const h = Math.max(1, mount.clientHeight);
+  camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 200);
+  camera.position.set(6.5, 5.5, 7.5);
+
+  renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(w, h);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  mount.appendChild(renderer.domElement);
+
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.maxPolarAngle = Math.PI * 0.49;
+  controls.minDistance = 2.5;
+  controls.maxDistance = 30;
+  controls.target.set(0, 0.8, 0);
+
+  // Studio Lighting
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xd8d2c5, 0.85));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.15);
+  sun.position.set(8, 14, 9);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.left = -12; sun.shadow.camera.right = 12;
+  sun.shadow.camera.top = 12; sun.shadow.camera.bottom = -12;
+  scene.add(sun);
+
+  const rim = new THREE.DirectionalLight(0xbfd8ff, 0.4);
+  rim.position.set(-8, 6, -7);
+  scene.add(rim);
+
+  // Floor & Grid
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(40, 40),
+    new THREE.MeshStandardMaterial({ color: 0xf4f0e8, roughness: 0.95 })
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  const grid = new THREE.GridHelper(24, 24, 0xbdb4a4, 0xd9d1c3);
+  grid.position.y = 0.004;
+  scene.add(grid);
+
+  raycaster = new THREE.Raycaster();
+  boxHelper = new THREE.BoxHelper(new THREE.Object3D(), 0xd95d39);
+  boxHelper.visible = false;
+  scene.add(boxHelper);
+
+  // Tap-to-select (ignore orbit drags > 8px)
+  let downX = 0, downY = 0;
+  renderer.domElement.addEventListener('pointerdown', (e) => {
+    downX = e.clientX; downY = e.clientY;
+  });
+  renderer.domElement.addEventListener('pointerup', (e) => {
+    if (Math.hypot(e.clientX - downX, e.clientY - downY) > 8) return;
+    const rect = renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(
+      ((e.clientX - rect.left) / rect.width) * 2 - 1,
+      -((e.clientY - rect.top) / rect.height) * 2 + 1
+    );
+    raycaster.setFromCamera(ndc, camera);
+    const hits = raycaster.intersectObjects(shapes, false);
+    selectShape(hits.length ? hits[0].object : null);
+  });
+
+  window.addEventListener('resize', resize3D);
+
+  // Spawn a friendly starter block so the 3D studio feels alive immediately
+  addShape('cube', { x: 0, z: 0 });
+}
+
+function resize3D() {
+  if (!initialized || !active) return;
+  const w = Math.max(1, mount.clientWidth);
+  const h = Math.max(1, mount.clientHeight);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+}
+
+function updateHelper() {
+  if (selected) {
+    boxHelper.setFromObject(selected);
+    boxHelper.visible = true;
+    selPill.textContent = `Selected: ${selected.userData.label} • Tap colors or move controls`;
+    document.getElementById('sx3d').value = selected.scale.x.toFixed(1);
+    document.getElementById('sy3d').value = selected.scale.y.toFixed(1);
+    document.getElementById('sz3d').value = selected.scale.z.toFixed(1);
+    document.getElementById('sx3dVal').textContent = selected.scale.x.toFixed(1);
+    document.getElementById('sy3dVal').textContent = selected.scale.y.toFixed(1);
+    document.getElementById('sz3dVal').textContent = selected.scale.z.toFixed(1);
+    const ry = ((Math.round(THREE.MathUtils.radToDeg(selected.rotation.y)) % 360) + 360) % 360;
+    const rx = ((Math.round(THREE.MathUtils.radToDeg(selected.rotation.x)) % 360) + 360) % 360;
+    document.getElementById('ry3d').value = ry;
+    document.getElementById('rx3d').value = rx;
+    document.getElementById('ry3dVal').textContent = `${ry}°`;
+    document.getElementById('rx3dVal').textContent = `${rx}°`;
+    document.querySelectorAll('#mat3dTabs .pal-tab').forEach((b) => {
+      b.classList.toggle('active', b.dataset.mat3d === (selected.userData.matKind || 'matte'));
+    });
+  } else {
+    boxHelper.visible = false;
+    selPill.textContent = 'Tap a shape to select • Drag to spin camera';
+  }
+  countLabel.textContent = `${shapes.length} ${shapes.length === 1 ? 'shape' : 'shapes'}`;
+}
+
+function selectShape(mesh) {
+  selected = mesh;
+  updateHelper();
+}
+
+function addShape(type, posOverride = null) {
+  init3D();
+  const { geo, baseY, label } = buildGeometry(type);
+  const mat = createMaterial(currentColor, currentMatKind);
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.userData = { type, label, colorHex: currentColor, matKind: currentMatKind };
+
+  if (posOverride) {
+    mesh.position.set(posOverride.x ?? 0, posOverride.y ?? baseY, posOverride.z ?? 0);
+  } else if (selected) {
+    // Place nicely next to the currently selected shape
+    mesh.position.set(selected.position.x + 1.5, baseY, selected.position.z);
+  } else {
+    mesh.position.set(0, baseY, 0);
+  }
+
+  scene.add(mesh);
+  shapes.push(mesh);
+  selectShape(mesh);
+}
+
+function nudgeSelected(dx, dy, dz) {
+  if (!selected) return;
+  const step = document.getElementById('snap3dGrid').checked ? 0.5 : 0.2;
+  selected.position.x += dx * step;
+  selected.position.y = Math.max(0.1, selected.position.y + dy * step);
+  selected.position.z += dz * step;
+  updateHelper();
+}
+
+function duplicateSelected(stackOnTop = false) {
+  if (!selected) return;
+  const d = selected.userData;
+  const { geo, label } = buildGeometry(d.type);
+  const mat = createMaterial(d.colorHex || currentColor, d.matKind || currentMatKind);
+  const clone = new THREE.Mesh(geo, mat);
+  clone.castShadow = true;
+  clone.receiveShadow = true;
+  clone.scale.copy(selected.scale);
+  clone.rotation.copy(selected.rotation);
+  clone.userData = { ...d, label };
+
+  const box = new THREE.Box3().setFromObject(selected);
+  const size = new THREE.Vector3();
+  box.getSize(size);
+  if (stackOnTop) {
+    clone.position.set(selected.position.x, selected.position.y + size.y, selected.position.z);
+  } else {
+    clone.position.set(selected.position.x + Math.max(1, size.x), selected.position.y, selected.position.z);
+  }
+  scene.add(clone);
+  shapes.push(clone);
+  selectShape(clone);
+}
+
+function animate() {
+  if (!active) return;
+  rafId = requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+// Wire 3D Left Sidebar Controls
+document.querySelectorAll('#shape3dGrid .tool-btn[data-shape3d]').forEach((btn) => {
+  btn.onclick = () => {
+    addShape(btn.dataset.shape3d);
+    document.getElementById('leftPanel').classList.remove('open');
+  };
+});
+
+document.getElementById('nudgeLeft').onclick = () => nudgeSelected(-1, 0, 0);
+document.getElementById('nudgeRight').onclick = () => nudgeSelected(1, 0, 0);
+document.getElementById('nudgeBack').onclick = () => nudgeSelected(0, 0, -1);
+document.getElementById('nudgeFwd').onclick = () => nudgeSelected(0, 0, 1);
+document.getElementById('nudgeUpY').onclick = () => nudgeSelected(0, 1, 0);
+document.getElementById('nudgeDownY').onclick = () => nudgeSelected(0, -1, 0);
+
+['sx3d', 'sy3d', 'sz3d'].forEach((id, axisIdx) => {
+  document.getElementById(id).oninput = (e) => {
+    if (!selected) return;
+    const v = Number(e.target.value);
+    if (axisIdx === 0) selected.scale.x = v;
+    else if (axisIdx === 1) selected.scale.y = v;
+    else selected.scale.z = v;
+    document.getElementById(id + 'Val').textContent = v.toFixed(1);
+    updateHelper();
+  };
+});
+
+document.getElementById('ry3d').oninput = (e) => {
+  if (!selected) return;
+  const deg = Number(e.target.value);
+  selected.rotation.y = THREE.MathUtils.degToRad(deg);
+  document.getElementById('ry3dVal').textContent = `${deg}°`;
+  updateHelper();
+};
+document.getElementById('rx3d').oninput = (e) => {
+  if (!selected) return;
+  const deg = Number(e.target.value);
+  selected.rotation.x = THREE.MathUtils.degToRad(deg);
+  document.getElementById('rx3dVal').textContent = `${deg}°`;
+  updateHelper();
+};
+document.getElementById('rotQuick3dBtn').onclick = () => {
+  if (!selected) return;
+  selected.rotation.y += Math.PI / 4;
+  updateHelper();
+};
+
+document.querySelectorAll('#mat3dTabs .pal-tab').forEach((btn) => {
+  btn.onclick = () => {
+    currentMatKind = btn.dataset.mat3d;
+    document.querySelectorAll('#mat3dTabs .pal-tab').forEach((b) => b.classList.toggle('active', b === btn));
+    if (selected) {
+      selected.userData.matKind = currentMatKind;
+      selected.material.dispose();
+      selected.material = createMaterial(selected.userData.colorHex || currentColor, currentMatKind);
+    }
+  };
+});
+
+document.getElementById('dup3dBtn').onclick = () => duplicateSelected(false);
+document.getElementById('stack3dBtn').onclick = () => duplicateSelected(true);
+document.getElementById('del3dBtn').onclick = () => {
+  if (!selected) return;
+  scene.remove(selected);
+  selected.geometry.dispose();
+  selected.material.dispose();
+  shapes = shapes.filter((s) => s !== selected);
+  selectShape(shapes.length ? shapes[shapes.length - 1] : null);
+};
+document.getElementById('clear3dBtn').onclick = () => {
+  shapes.forEach((s) => {
+    scene.remove(s);
+    s.geometry.dispose();
+    s.material.dispose();
+  });
+  shapes = [];
+  selectShape(null);
+};
+document.getElementById('resetCam3dBtn').onclick = () => {
+  if (!controls) return;
+  camera.position.set(6.5, 5.5, 7.5);
+  controls.target.set(0, 0.8, 0);
+  controls.update();
+};
+
+window.Chroma3D = {
+  enter(hex) {
+    if (hex) currentColor = hex;
+    active = true;
+    init3D();
+    requestAnimationFrame(() => {
+      resize3D();
+      updateHelper();
+      if (!rafId) animate();
+    });
+  },
+  exit() {
+    active = false;
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  },
+  setColor(hex) {
+    currentColor = hex;
+    if (active && selected) {
+      selected.userData.colorHex = hex;
+      selected.material.color.set(hex);
+    }
+  },
+  captureDataUrl() {
+    if (!renderer || !scene || !camera) return '';
+    const wasVisible = boxHelper.visible;
+    boxHelper.visible = false;
+    renderer.render(scene, camera);
+    const dataUrl = renderer.domElement.toDataURL('image/png');
+    boxHelper.visible = wasVisible;
+    renderer.render(scene, camera);
+    return dataUrl;
+  }
+};
 </script>
 </body>
 </html>
