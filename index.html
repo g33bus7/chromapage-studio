@@ -618,7 +618,10 @@
 <div class="modal-backdrop" id="inspoModal">
   <div class="modal inspo-modal">
     <div class="modal-head">
-      <h2>🎡 Drawing Inspo Wheel</h2>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <h2>🎡 Drawing Inspo Wheel</h2>
+        <span class="badge-count" id="wheelCountBadge">50 left</span>
+      </div>
       <button class="btn" id="closeInspoBtn">✕ Close</button>
     </div>
     <div class="modal-body inspo-body">
@@ -1914,8 +1917,8 @@
     if (e.ctrlKey) e.preventDefault();
   }, { passive: false });
 
-  // ---------- Drawing Inspo Wheel (All-in-One Wheel: 53 Ideas) ----------
-  const INSPO_ITEMS = [
+  // ---------- Drawing Inspo Wheel (50 Never-Repeat Ideas, Auto-Refreshes at 10 Left) ----------
+  const INSPO_SEED_BANK = [
     { emoji: '🦖', label: 'T-Rex Volcano' },
     { emoji: '🐱', label: 'Samurai Cat' },
     { emoji: '🚀', label: 'Space Station' },
@@ -1970,6 +1973,29 @@
     { emoji: '🐻', label: 'Grizzly Camp' },
     { emoji: '⚡', label: 'Storm Lighthouse' }
   ];
+
+  // Procedural generator bank (30 adjectives x 36 subjects = 1,080+ unique fresh ideas!)
+  const INSPO_ADJS = [
+    'Cosmic','Steampunk','Neon','Glacier','Volcanic','Shadow','Golden','Astral',
+    'Emerald','Thunder','Clockwork','Starlight','Phantom','Solar','Obsidian','Turbo',
+    'Sunken','Skybound','Frost','Cyber','Jungle','Canyon','Royal','Ancient',
+    'Electric','Mystic','Magma','Lunar','Crimson','Safari'
+  ];
+  const INSPO_NOUNS = [
+    { emoji: '🐉', name: 'Wyvern' }, { emoji: '🦊', name: 'Kitsune' }, { emoji: '🦖', name: 'Raptor' },
+    { emoji: '🦅', name: 'Falcon' }, { emoji: '🐙', name: 'Octopus' }, { emoji: '🦈', name: 'Leviathan' },
+    { emoji: '🐺', name: 'Direwolf' }, { emoji: '🦁', name: 'Sphinx' }, { emoji: '🐯', name: 'Panther' },
+    { emoji: '🦉', name: 'Guardian' }, { emoji: '🐢', name: 'Tortoise' }, { emoji: '🐊', name: 'Alligator' },
+    { emoji: '🤖', name: 'Android' }, { emoji: '🚀', name: 'Starship' }, { emoji: '🛸', name: 'Saucer' },
+    { emoji: '⛵', name: 'Galleon' }, { emoji: '🚂', name: 'Locomotive' }, { emoji: '🏎️', name: 'Speeder' },
+    { emoji: '🏍️', name: 'Hoverbike' }, { emoji: '🚁', name: 'Airship' }, { emoji: '🏰', name: 'Citadel' },
+    { emoji: '🏯', name: 'Temple' }, { emoji: '🗼', name: 'Lighthouse' }, { emoji: '🌳', name: 'Treehouse' },
+    { emoji: '🌋', name: 'Island' }, { emoji: '💎', name: 'Cavern' }, { emoji: '🏛️', name: 'Ruins' },
+    { emoji: '🛡️', name: 'Knight' }, { emoji: '🥷', name: 'Ninja' }, { emoji: '🧙', name: 'Sorcerer' },
+    { emoji: '🏴‍☠️', name: 'Captain' }, { emoji: '🦄', name: 'Pegasus' }, { emoji: '🐋', name: 'Whale' },
+    { emoji: '🦂', name: 'Scorpion' }, { emoji: '🦇', name: 'Gargoyle' }, { emoji: '🐻', name: 'Bear' }
+  ];
+
   const INSPO_TWISTS = [
     'Bonus twist: Add lightning or a dramatic sky!',
     'Bonus twist: Draw it at night with a glowing moon!',
@@ -1980,15 +2006,94 @@
   ];
   const WHEEL_COLORS = ['#e76f51','#2a9d8f','#e9c46a','#457b9d','#9b5de5','#f4a261','#4f9d69','#e63946','#00b4d8','#b56576'];
 
+  const INSPO_USED_KEY = 'ChromaPage_InspoUsedV1';
+  const INSPO_ACTIVE_KEY = 'ChromaPage_InspoActiveV1';
+  const WHEEL_TARGET_SIZE = 50;
+  const WHEEL_REFILL_AT = 10;
+
+  let usedInspoSet = new Set();
+  let activeInspoItems = [];
+
+  function loadInspoState() {
+    try {
+      const u = JSON.parse(localStorage.getItem(INSPO_USED_KEY) || '[]');
+      if (Array.isArray(u)) usedInspoSet = new Set(u);
+      const a = JSON.parse(localStorage.getItem(INSPO_ACTIVE_KEY) || '[]');
+      if (Array.isArray(a) && a.length > 0) {
+        activeInspoItems = a.filter((it) => it && it.label && !usedInspoSet.has(it.label));
+      }
+    } catch (_) {}
+    if (activeInspoItems.length <= WHEEL_REFILL_AT) {
+      refillInspoWheel();
+    }
+    updateWheelCountBadge();
+  }
+
+  function saveInspoState() {
+    try {
+      localStorage.setItem(INSPO_USED_KEY, JSON.stringify([...usedInspoSet]));
+      localStorage.setItem(INSPO_ACTIVE_KEY, JSON.stringify(activeInspoItems));
+    } catch (_) {}
+  }
+
+  function shuffleArray(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function refillInspoWheel() {
+    const existingLabels = new Set(activeInspoItems.map((it) => it.label));
+    const isFresh = (label) => !usedInspoSet.has(label) && !existingLabels.has(label);
+
+    // 1. Pull unused ideas from handcrafted seed bank first
+    const freshSeeds = shuffleArray(INSPO_SEED_BANK).filter((it) => isFresh(it.label));
+    for (const item of freshSeeds) {
+      if (activeInspoItems.length >= WHEEL_TARGET_SIZE) break;
+      activeInspoItems.push(item);
+      existingLabels.add(item.label);
+    }
+
+    // 2. Pull brand-new unique combinations from procedural bank (1,080+ never-seen ideas)
+    if (activeInspoItems.length < WHEEL_TARGET_SIZE) {
+      const adjs = shuffleArray(INSPO_ADJS);
+      const nouns = shuffleArray(INSPO_NOUNS);
+      outer: for (const adj of adjs) {
+        for (const noun of nouns) {
+          const label = `${adj} ${noun.name}`;
+          if (isFresh(label)) {
+            activeInspoItems.push({ emoji: noun.emoji, label });
+            existingLabels.add(label);
+            if (activeInspoItems.length >= WHEEL_TARGET_SIZE) break outer;
+          }
+        }
+      }
+    }
+
+    activeInspoItems = shuffleArray(activeInspoItems);
+    saveInspoState();
+    updateWheelCountBadge();
+  }
+
+  function updateWheelCountBadge() {
+    const el = document.getElementById('wheelCountBadge');
+    if (el) el.textContent = `${activeInspoItems.length} left`;
+  }
+
   const wheelCanvas = document.getElementById('wheelCanvas');
   const wCtx = wheelCanvas.getContext('2d');
   let wheelAngle = 0;
   let wheelSpinning = false;
   let currentInspoPick = null;
+  let pendingRedrawTimer = null;
 
   function drawWheel() {
-    const items = INSPO_ITEMS;
+    const items = activeInspoItems;
     const n = items.length;
+    if (!n) return;
     const arc = (Math.PI * 2) / n;
     const cx = 450, cy = 450, r = 432;
 
@@ -1997,6 +2102,7 @@
     wCtx.translate(cx, cy);
     wCtx.rotate(wheelAngle);
 
+    const fontSize = n > 38 ? 13.5 : n > 24 ? 16 : 20;
     for (let i = 0; i < n; i++) {
       const a0 = i * arc;
       const a1 = a0 + arc;
@@ -2016,7 +2122,7 @@
       wCtx.textAlign = 'right';
       wCtx.textBaseline = 'middle';
       wCtx.fillStyle = '#ffffff';
-      wCtx.font = '700 13px "Plus Jakarta Sans", sans-serif';
+      wCtx.font = `700 ${fontSize}px "Plus Jakarta Sans", sans-serif`;
       wCtx.shadowColor = 'rgba(0,0,0,0.45)';
       wCtx.shadowBlur = 3;
       wCtx.fillText(`${items[i].emoji} ${items[i].label}`, r - 14, 0);
@@ -2034,6 +2140,16 @@
 
   function spinInspoWheel() {
     if (wheelSpinning) return;
+    if (pendingRedrawTimer) {
+      clearTimeout(pendingRedrawTimer);
+      pendingRedrawTimer = null;
+      drawWheel();
+    }
+    if (activeInspoItems.length <= WHEEL_REFILL_AT) {
+      refillInspoWheel();
+      drawWheel();
+    }
+
     wheelSpinning = true;
     document.getElementById('drawInspoBtn').disabled = true;
     document.getElementById('inspoResultMain').textContent = 'Spinning…';
@@ -2057,23 +2173,48 @@
       } else {
         wheelSpinning = false;
         wheelAngle = wheelAngle % (Math.PI * 2);
-        const items = INSPO_ITEMS;
+        const items = activeInspoItems;
         const arc = (Math.PI * 2) / items.length;
         const pointerAngle = ((Math.PI * 1.5 - wheelAngle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
         const idx = Math.floor(pointerAngle / arc) % items.length;
         const pick = items[idx];
         const twist = INSPO_TWISTS[Math.floor(Math.random() * INSPO_TWISTS.length)];
         currentInspoPick = pick;
+
+        // Permanently mark this idea as used so it can NEVER repeat
+        usedInspoSet.add(pick.label);
+        activeInspoItems.splice(idx, 1);
+
+        let refreshed = false;
+        if (activeInspoItems.length <= WHEEL_REFILL_AT) {
+          refillInspoWheel();
+          refreshed = true;
+        } else {
+          saveInspoState();
+          updateWheelCountBadge();
+        }
+
         document.getElementById('inspoResultMain').textContent = `${pick.emoji} ${pick.label}`;
-        document.getElementById('inspoResultTwist').textContent = twist;
+        document.getElementById('inspoResultTwist').textContent = refreshed
+          ? `✨ Hit 10 left — wheel refreshed with 50 brand-new ideas! • ${twist}`
+          : twist;
         document.getElementById('drawInspoBtn').disabled = false;
+
+        // Smoothly update the wheel slices after a brief pause so user sees the wedge they landed on
+        pendingRedrawTimer = setTimeout(() => {
+          pendingRedrawTimer = null;
+          drawWheel();
+        }, 900);
       }
     }
     requestAnimationFrame(frame);
   }
 
+  loadInspoState();
+
   document.getElementById('inspoWheelBtn').onclick = () => {
     drawWheel();
+    updateWheelCountBadge();
     document.getElementById('inspoModal').classList.add('open');
     document.getElementById('leftPanel').classList.remove('open');
   };
