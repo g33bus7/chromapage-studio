@@ -622,7 +622,6 @@
       <button class="btn" id="closeInspoBtn">✕ Close</button>
     </div>
     <div class="modal-body inspo-body">
-      <div class="inspo-packs" id="inspoPacks"></div>
       <div class="wheel-wrap">
         <div class="wheel-pointer"></div>
         <canvas id="wheelCanvas" width="600" height="600"></canvas>
@@ -1900,45 +1899,37 @@
     if (e.ctrlKey) e.preventDefault();
   }, { passive: false });
 
-  // ---------- Drawing Inspo Wheel ----------
-  const INSPO_PACKS = {
-    'All Mix': [
-      { emoji: '🦖', label: 'T-Rex Volcano' },
-      { emoji: '🐱', label: 'Samurai Cat' },
-      { emoji: '🚀', label: 'Space Station' },
-      { emoji: '🐉', label: 'Crystal Dragon' },
-      { emoji: '🏰', label: 'Floating Castle' },
-      { emoji: '🏴‍☠️', label: 'Pirate Ship' },
-      { emoji: '🤖', label: 'Robot Dog' },
-      { emoji: '🦊', label: 'Neon Fox' },
-      { emoji: '🚂', label: 'Magic Train' },
-      { emoji: '🍄', label: 'Mushroom House' }
-    ],
-    'Creatures': [
-      { emoji: '🦖', label: 'Roaring T-Rex' },
-      { emoji: '🐉', label: 'Fire Dragon' },
-      { emoji: '🦉', label: 'Wizard Owl' },
-      { emoji: '🐺', label: 'Arctic Wolf' },
-      { emoji: '🐙', label: 'Giant Kraken' },
-      { emoji: '🦅', label: 'Rising Phoenix' },
-      { emoji: '🦈', label: 'Cyber Shark' },
-      { emoji: '🐢', label: 'Island Turtle' },
-      { emoji: '🦄', label: 'Armored Unicorn' },
-      { emoji: '🐯', label: 'Ninja Tiger' }
-    ],
-    'Worlds & Rides': [
-      { emoji: '🌳', label: 'Mega Treehouse' },
-      { emoji: '🚢', label: 'Airship Galleon' },
-      { emoji: '🏎️', label: 'Hover Racecar' },
-      { emoji: '🌊', label: 'Submarine Reef' },
-      { emoji: '🏯', label: 'Pagoda Bridge' },
-      { emoji: '🛸', label: 'UFO Abduction' },
-      { emoji: '🏔️', label: 'Ice Fortress' },
-      { emoji: '🏜️', label: 'Desert Oasis' },
-      { emoji: '🎡', label: 'Sky Carnival' },
-      { emoji: '🤖', label: 'Giant Mech Suit' }
-    ]
-  };
+  // ---------- Drawing Inspo Wheel (All-in-One Wheel) ----------
+  const INSPO_ITEMS = [
+    { emoji: '🦖', label: 'T-Rex Volcano' },
+    { emoji: '🐱', label: 'Samurai Cat' },
+    { emoji: '🚀', label: 'Space Station' },
+    { emoji: '🐉', label: 'Crystal Dragon' },
+    { emoji: '🏰', label: 'Floating Castle' },
+    { emoji: '🏴‍☠️', label: 'Pirate Ship' },
+    { emoji: '🤖', label: 'Robot Dog' },
+    { emoji: '🦊', label: 'Neon Fox' },
+    { emoji: '🚂', label: 'Magic Train' },
+    { emoji: '🍄', label: 'Mushroom House' },
+    { emoji: '🦉', label: 'Wizard Owl' },
+    { emoji: '🐺', label: 'Arctic Wolf' },
+    { emoji: '🐙', label: 'Giant Kraken' },
+    { emoji: '🦅', label: 'Rising Phoenix' },
+    { emoji: '🦈', label: 'Cyber Shark' },
+    { emoji: '🐢', label: 'Island Turtle' },
+    { emoji: '🦄', label: 'Armored Unicorn' },
+    { emoji: '🐯', label: 'Ninja Tiger' },
+    { emoji: '🌳', label: 'Mega Treehouse' },
+    { emoji: '🚢', label: 'Airship Galleon' },
+    { emoji: '🏎️', label: 'Hover Racecar' },
+    { emoji: '🌊', label: 'Submarine Reef' },
+    { emoji: '🏯', label: 'Pagoda Bridge' },
+    { emoji: '🛸', label: 'UFO Abduction' },
+    { emoji: '🏔️', label: 'Ice Fortress' },
+    { emoji: '🏜️', label: 'Desert Oasis' },
+    { emoji: '🎡', label: 'Sky Carnival' },
+    { emoji: '🦾', label: 'Giant Mech Suit' }
+  ];
   const INSPO_TWISTS = [
     'Bonus twist: Add lightning or a dramatic sky!',
     'Bonus twist: Draw it at night with a glowing moon!',
@@ -1951,34 +1942,12 @@
 
   const wheelCanvas = document.getElementById('wheelCanvas');
   const wCtx = wheelCanvas.getContext('2d');
-  let inspoPackName = 'All Mix';
   let wheelAngle = 0;
   let wheelSpinning = false;
   let currentInspoPick = null;
 
-  function renderInspoPacks() {
-    const wrap = document.getElementById('inspoPacks');
-    wrap.innerHTML = '';
-    Object.keys(INSPO_PACKS).forEach((name) => {
-      const b = document.createElement('button');
-      b.className = 'pal-tab' + (inspoPackName === name ? ' active' : '');
-      b.textContent = name;
-      b.onclick = () => {
-        if (wheelSpinning) return;
-        inspoPackName = name;
-        currentInspoPick = null;
-        document.getElementById('drawInspoBtn').disabled = true;
-        document.getElementById('inspoResultMain').textContent = 'Spin the wheel for a drawing idea!';
-        document.getElementById('inspoResultTwist').textContent = 'Tap SPIN or tap the wheel to land on something cool to draw.';
-        renderInspoPacks();
-        drawWheel();
-      };
-      wrap.appendChild(b);
-    });
-  }
-
   function drawWheel() {
-    const items = INSPO_PACKS[inspoPackName];
+    const items = INSPO_ITEMS;
     const n = items.length;
     const arc = (Math.PI * 2) / n;
     const cx = 300, cy = 300, r = 286;
@@ -1997,7 +1966,7 @@
       wCtx.closePath();
       wCtx.fillStyle = WHEEL_COLORS[i % WHEEL_COLORS.length];
       wCtx.fill();
-      wCtx.lineWidth = 4;
+      wCtx.lineWidth = 2.5;
       wCtx.strokeStyle = '#ffffff';
       wCtx.stroke();
 
@@ -2007,10 +1976,10 @@
       wCtx.textAlign = 'right';
       wCtx.textBaseline = 'middle';
       wCtx.fillStyle = '#ffffff';
-      wCtx.font = '700 21px "Plus Jakarta Sans", sans-serif';
-      wCtx.shadowColor = 'rgba(0,0,0,0.35)';
-      wCtx.shadowBlur = 4;
-      wCtx.fillText(`${items[i].emoji} ${items[i].label}`, r - 20, 0);
+      wCtx.font = '700 13.5px "Plus Jakarta Sans", sans-serif';
+      wCtx.shadowColor = 'rgba(0,0,0,0.4)';
+      wCtx.shadowBlur = 3;
+      wCtx.fillText(`${items[i].emoji} ${items[i].label}`, r - 14, 0);
       wCtx.restore();
     }
 
@@ -2039,7 +2008,6 @@
 
     function frame(now) {
       const t = Math.min(1, (now - t0) / duration);
-      // Cubic ease-out for natural wheel deceleration
       const ease = 1 - Math.pow(1 - t, 3);
       wheelAngle = startAngle + totalDelta * ease;
       drawWheel();
@@ -2049,9 +2017,8 @@
       } else {
         wheelSpinning = false;
         wheelAngle = wheelAngle % (Math.PI * 2);
-        const items = INSPO_PACKS[inspoPackName];
+        const items = INSPO_ITEMS;
         const arc = (Math.PI * 2) / items.length;
-        // Pointer is at top (-PI/2)
         const pointerAngle = ((Math.PI * 1.5 - wheelAngle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
         const idx = Math.floor(pointerAngle / arc) % items.length;
         const pick = items[idx];
@@ -2066,7 +2033,6 @@
   }
 
   document.getElementById('inspoWheelBtn').onclick = () => {
-    renderInspoPacks();
     drawWheel();
     document.getElementById('inspoModal').classList.add('open');
     document.getElementById('leftPanel').classList.remove('open');
