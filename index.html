@@ -366,8 +366,9 @@
   <div class="top-actions">
     <input type="file" id="photoInput" accept="image/*" hidden />
     <button class="btn btn-primary" id="insertPhotoBtn" title="Insert a photo from your device or Drive">📷 Insert Photo</button>
+    <button class="btn" id="newDrawingBtn" title="Start a blank drawing page">✏️ Draw</button>
     <button class="btn" id="openGalleryBtn" title="Browse Cartoon Coloring Gallery">🖼️ Gallery</button>
-    <button class="btn" id="openAlbumBtn" title="Resume saved coloring progress">📚 My Album <span class="badge-count" id="albumCount">0</span></button>
+    <button class="btn" id="openAlbumBtn" title="Resume saved progress">📚 My Album <span class="badge-count" id="albumCount">0</span></button>
     <button class="btn btn-icon" id="undoBtn" title="Undo" disabled>↩️</button>
     <button class="btn btn-icon" id="redoBtn" title="Redo" disabled>↪️</button>
     <button class="btn" id="exportBtn" title="Download finished PNG">⬇️ Save PNG</button>
@@ -391,10 +392,22 @@
       </div>
     </div>
 
+    <div>
+      <p class="sec-title">Drawing Tools</p>
+      <div class="tool-grid" id="drawToolGrid">
+        <button class="tool-btn" data-tool="pencil"><span class="tool-emoji">✏️</span>Pencil</button>
+        <button class="tool-btn" data-tool="ink"><span class="tool-emoji">✒️</span>Outline Pen</button>
+        <button class="tool-btn" data-tool="shape-line"><span class="tool-emoji">📏</span>Line</button>
+        <button class="tool-btn" data-tool="shape-circle"><span class="tool-emoji">⭕</span>Circle</button>
+        <button class="tool-btn" data-tool="shape-rect"><span class="tool-emoji">⬜</span>Box</button>
+        <button class="tool-btn" id="blankPageBtn" type="button"><span class="tool-emoji">📄</span>Blank Page</button>
+      </div>
+    </div>
+
     <div class="control-box">
       <div class="slider-row">
-        <div class="slider-head"><span>Brush Size</span><span id="brushSizeVal">18 px</span></div>
-        <input type="range" id="brushSize" min="3" max="72" value="18" />
+        <div class="slider-head"><span>Brush / Pen Size</span><span id="brushSizeVal">18 px</span></div>
+        <input type="range" id="brushSize" min="2" max="72" value="18" />
       </div>
       <div class="slider-row">
         <div class="slider-head"><span>Fill Tolerance</span><span id="fillTolVal">42</span></div>
@@ -403,6 +416,10 @@
       <label class="toggle-row">
         <span>Stay Inside Lines</span>
         <input type="checkbox" id="stayInLines" />
+      </label>
+      <label class="toggle-row">
+        <span>Shapes as Fillable Lines</span>
+        <input type="checkbox" id="shapesAsOutlines" checked />
       </label>
     </div>
 
@@ -662,10 +679,13 @@
   }
 
   function pushHistory() {
-    const snap = cCtx.getImageData(0, 0, W, H);
+    const snap = {
+      color: cCtx.getImageData(0, 0, W, H),
+      line: lCtx.getImageData(0, 0, W, H)
+    };
     state.history = state.history.slice(0, state.historyIdx + 1);
     state.history.push(snap);
-    if (state.history.length > state.maxHistory) state.history.shift();
+    if (state.history.length > 20) state.history.shift();
     state.historyIdx = state.history.length - 1;
     updateHistoryButtons();
   }
@@ -678,7 +698,10 @@
   function undo() {
     if (state.historyIdx <= 0) return;
     state.historyIdx--;
-    cCtx.putImageData(state.history[state.historyIdx], 0, 0);
+    const snap = state.history[state.historyIdx];
+    cCtx.putImageData(snap.color, 0, 0);
+    lCtx.putImageData(snap.line, 0, 0);
+    rebuildLineMask();
     updateHistoryButtons();
     markDirtyAndSave();
   }
@@ -686,9 +709,34 @@
   function redo() {
     if (state.historyIdx >= state.history.length - 1) return;
     state.historyIdx++;
-    cCtx.putImageData(state.history[state.historyIdx], 0, 0);
+    const snap = state.history[state.historyIdx];
+    cCtx.putImageData(snap.color, 0, 0);
+    lCtx.putImageData(snap.line, 0, 0);
+    rebuildLineMask();
     updateHistoryButtons();
     markDirtyAndSave();
+  }
+
+  async function startBlankDrawing() {
+    if (state.dirty) await saveCurrentToAlbum();
+    lCtx.clearRect(0, 0, W, H);
+    clearColorLayer();
+    rebuildLineMask();
+    state.history = []; state.historyIdx = -1;
+    pushHistory();
+    state.uploadedImg = null;
+    document.getElementById('photoSettingsBox').style.display = 'none';
+    state.currentDocId = 'draw_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+    state.currentTitle = 'My Drawing';
+    state.currentSourceType = 'drawing';
+    state.dirty = false;
+    selectColor('#000000');
+    state.brushSize = 6;
+    document.getElementById('brushSize').value = 6;
+    document.getElementById('brushSizeVal').textContent = '6 px';
+    setTool('ink');
+    fitToStage();
+    showHint('✏️ Blank drawing page ready! Draw with Outline Pen, then Fill to color it in', 3400);
   }
 
   // ---------- Load Gallery Raster Coloring Page ----------
@@ -928,16 +976,56 @@
   strokeCanvas.width = W; strokeCanvas.height = H;
   const sCtx = strokeCanvas.getContext('2d');
   let preStrokeSnapshot = null;
+  let preLineSnapshot = null;
+  let shapeStartPt = null;
+
+  function isShapeTool(t) {
+    return t === 'shape-line' || t === 'shape-circle' || t === 'shape-rect';
+  }
+
+  function drawShapeOn(ctx, tool, p1, p2, col, lineW) {
+    ctx.save();
+    ctx.strokeStyle = col;
+    ctx.lineWidth = Math.max(2, lineW);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    if (tool === 'shape-line') {
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+    } else if (tool === 'shape-rect') {
+      ctx.rect(p1.x, p1.y, p2.x - p1.x, p2.y - p1.y);
+    } else if (tool === 'shape-circle') {
+      const cx = (p1.x + p2.x) / 2;
+      const cy = (p1.y + p2.y) / 2;
+      const rx = Math.abs(p2.x - p1.x) / 2;
+      const ry = Math.abs(p2.y - p1.y) / 2;
+      ctx.ellipse(cx, cy, Math.max(1, rx), Math.max(1, ry), 0, 0, Math.PI * 2);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
 
   function drawDab(ctx, x, y) {
     const r = state.brushSize / 2;
     const col = state.tool === 'eraser' ? '#ffffff' : state.color;
 
-    if (state.tool === 'marker' || state.tool === 'eraser') {
+    if (state.tool === 'marker' || state.tool === 'eraser' || state.tool === 'ink') {
       ctx.fillStyle = col;
       ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.arc(x, y, Math.max(1, r), 0, Math.PI * 2);
       ctx.fill();
+    } else if (state.tool === 'pencil') {
+      ctx.fillStyle = col;
+      const pr = Math.max(1.2, r * 0.65);
+      const grains = Math.max(8, Math.floor(pr * 2.2));
+      for (let i = 0; i < grains; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const dist = Math.sqrt(Math.random()) * pr;
+        ctx.globalAlpha = 0.25 + Math.random() * 0.45;
+        ctx.fillRect(x + Math.cos(ang) * dist, y + Math.sin(ang) * dist, 1.5, 1.5);
+      }
+      ctx.globalAlpha = 1;
     } else if (state.tool === 'crayon') {
       ctx.fillStyle = col;
       const dots = Math.max(14, Math.floor(r * 2.8));
@@ -980,8 +1068,38 @@
   }
 
   function drawSegment(x1, y1, x2, y2) {
+    // Outline Pen draws smooth crisp lines directly onto lineCanvas so Fill & Lock Spot recognize them
+    if (state.tool === 'ink') {
+      lCtx.save();
+      lCtx.strokeStyle = state.color.toLowerCase() === '#ffffff' ? '#181614' : state.color;
+      lCtx.lineWidth = Math.max(2, state.brushSize * 0.65);
+      lCtx.lineCap = 'round';
+      lCtx.lineJoin = 'round';
+      lCtx.beginPath();
+      lCtx.moveTo(x1, y1);
+      lCtx.lineTo(x2, y2);
+      lCtx.stroke();
+      lCtx.restore();
+      return;
+    }
+
+    // In Drawing mode, Eraser also erases drawn outlines on lineCanvas
+    if (state.tool === 'eraser' && state.currentSourceType === 'drawing' && !activeRegionMask) {
+      lCtx.save();
+      lCtx.globalCompositeOperation = 'destination-out';
+      lCtx.strokeStyle = '#000';
+      lCtx.lineWidth = state.brushSize;
+      lCtx.lineCap = 'round';
+      lCtx.lineJoin = 'round';
+      lCtx.beginPath();
+      lCtx.moveTo(x1, y1);
+      lCtx.lineTo(x2, y2);
+      lCtx.stroke();
+      lCtx.restore();
+    }
+
     const dist = Math.hypot(x2 - x1, y2 - y1);
-    const step = Math.max(1.5, state.brushSize * 0.18);
+    const step = Math.max(1.2, state.brushSize * 0.16);
     const steps = Math.max(1, Math.ceil(dist / step));
     const targetCtx = activeRegionMask ? sCtx : cCtx;
     for (let i = 0; i <= steps; i++) {
@@ -1135,9 +1253,10 @@
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
     if (pointers.size === 2) {
-      // Revert any accidental stroke/fill started milliseconds ago by the 1st finger
+      // Revert any accidental stroke/fill/shape started milliseconds ago by the 1st finger
       if (isDrawing && preStrokeSnapshot) {
         cCtx.putImageData(preStrokeSnapshot, 0, 0);
+        if (preLineSnapshot) lCtx.putImageData(preLineSnapshot, 0, 0);
       } else if (pendingFillBeforeSecondFinger && (Date.now() - pendingFillBeforeSecondFinger.time < 180)) {
         cCtx.putImageData(pendingFillBeforeSecondFinger.snap, 0, 0);
         if (state.historyIdx > 0) {
@@ -1146,11 +1265,16 @@
           updateHistoryButtons();
         }
       }
+      if (shapeStartPt) {
+        shapeStartPt = null;
+        renderLockedOutline(state.lockedRegionMask);
+      }
       pendingFillBeforeSecondFinger = null;
       isDrawing = false;
       isPanning = false;
       activeRegionMask = null;
       preStrokeSnapshot = null;
+      preLineSnapshot = null;
 
       const pts = [...pointers.values()];
       pinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
@@ -1209,11 +1333,20 @@
           snap: cCtx.getImageData(0, 0, W, H)
         };
         floodFill(pt.x, pt.y);
+      } else if (isShapeTool(state.tool)) {
+        isDrawing = true;
+        shapeStartPt = pt;
+        lastPt = pt;
+        preStrokeSnapshot = cCtx.getImageData(0, 0, W, H);
+        preLineSnapshot = lCtx.getImageData(0, 0, W, H);
       } else {
         isDrawing = true;
         lastPt = pt;
         preStrokeSnapshot = cCtx.getImageData(0, 0, W, H);
-        if (state.lockedRegionMask) {
+        preLineSnapshot = lCtx.getImageData(0, 0, W, H);
+        if (state.tool === 'ink') {
+          activeRegionMask = null;
+        } else if (state.lockedRegionMask) {
           activeRegionMask = state.lockedRegionMask;
           sCtx.clearRect(0, 0, W, H);
         } else if (state.stayInLines) {
@@ -1262,8 +1395,14 @@
 
     if (isDrawing && pointers.size === 1) {
       const pt = clientToCanvas(e.clientX, e.clientY);
-      drawSegment(lastPt.x, lastPt.y, pt.x, pt.y);
-      lastPt = pt;
+      if (shapeStartPt) {
+        hCtx.clearRect(0, 0, W, H);
+        drawShapeOn(hCtx, state.tool, shapeStartPt, pt, state.color, state.brushSize * 0.65);
+        lastPt = pt;
+      } else {
+        drawSegment(lastPt.x, lastPt.y, pt.x, pt.y);
+        lastPt = pt;
+      }
     }
   });
 
@@ -1291,9 +1430,24 @@
     }
 
     if (isDrawing && pointers.size === 0) {
+      let modifiedLines = false;
+      if (shapeStartPt && lastPt) {
+        const asOutline = document.getElementById('shapesAsOutlines').checked;
+        const target = asOutline ? lCtx : cCtx;
+        const col = (asOutline && state.color.toLowerCase() === '#ffffff') ? '#181614' : state.color;
+        drawShapeOn(target, state.tool, shapeStartPt, lastPt, col, state.brushSize * 0.65);
+        shapeStartPt = null;
+        renderLockedOutline(state.lockedRegionMask);
+        if (asOutline) modifiedLines = true;
+      }
+      if (state.tool === 'ink' || (state.tool === 'eraser' && state.currentSourceType === 'drawing')) {
+        modifiedLines = true;
+      }
       isDrawing = false;
       activeRegionMask = null;
       preStrokeSnapshot = null;
+      preLineSnapshot = null;
+      if (modifiedLines) rebuildLineMask();
       pushHistory();
       markDirtyAndSave();
     }
@@ -1408,17 +1562,17 @@
 
   function setTool(t) {
     state.tool = t;
-    if (['marker', 'crayon', 'wash', 'glitter', 'eraser'].includes(t)) {
+    if (['marker', 'crayon', 'wash', 'glitter', 'eraser', 'pencil', 'ink'].includes(t)) {
       state.lastBrushTool = t;
     }
     if (state.pickingLockSpot) {
       state.pickingLockSpot = false;
       updateLockUI();
     }
-    document.querySelectorAll('#toolGrid .tool-btn[data-tool]').forEach((b) => {
+    document.querySelectorAll('.tool-btn[data-tool]').forEach((b) => {
       b.classList.toggle('active', b.dataset.tool === t);
     });
-    const activeBtn = document.querySelector(`#toolGrid .tool-btn[data-tool="${t}"]`);
+    const activeBtn = document.querySelector(`.tool-btn[data-tool="${t}"]`);
     if (activeBtn) document.getElementById('mobileCurrentTool').textContent = activeBtn.textContent;
   }
 
@@ -1472,12 +1626,18 @@
   }
 
   // ---------- Event Wiring ----------
-  document.querySelectorAll('#toolGrid .tool-btn[data-tool]').forEach((b) => {
+  document.querySelectorAll('.tool-btn[data-tool]').forEach((b) => {
     b.onclick = () => {
       setTool(b.dataset.tool);
       document.getElementById('leftPanel').classList.remove('open');
     };
   });
+
+  document.getElementById('newDrawingBtn').onclick = () => startBlankDrawing();
+  document.getElementById('blankPageBtn').onclick = () => {
+    startBlankDrawing();
+    document.getElementById('leftPanel').classList.remove('open');
+  };
 
   lockSpotBtn.onclick = () => {
     if (state.lockedRegionMask) {
