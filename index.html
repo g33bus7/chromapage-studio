@@ -167,11 +167,12 @@
       radial-gradient(circle at 20% 20%, rgba(255,255,255,0.5), transparent 60%),
       var(--bg);
     overflow: hidden;
-    display: flex; align-items: center; justify-content: center;
     touch-action: none;
   }
   .canvas-viewport {
-    position: relative;
+    position: absolute;
+    left: 0;
+    top: 0;
     transform-origin: 0 0;
     will-change: transform;
     box-shadow: var(--shadow-md);
@@ -366,6 +367,7 @@
         <button class="tool-btn" data-tool="wash"><span class="tool-emoji">💧</span>Watercolor</button>
         <button class="tool-btn" data-tool="glitter"><span class="tool-emoji">✨</span>Glitter</button>
         <button class="tool-btn" data-tool="eraser"><span class="tool-emoji">🧽</span>Eraser</button>
+        <button class="tool-btn" data-tool="pan" style="grid-column: span 2;"><span class="tool-emoji">✋</span>Move / Pan Photo</button>
       </div>
     </div>
 
@@ -380,7 +382,7 @@
       </div>
       <label class="toggle-row">
         <span>Stay Inside Lines</span>
-        <input type="checkbox" id="stayInLines" checked />
+        <input type="checkbox" id="stayInLines" />
       </label>
     </div>
 
@@ -540,7 +542,7 @@
     color: '#d95d39',
     brushSize: 18,
     fillTol: 42,
-    stayInLines: true,
+    stayInLines: false,
     palette: 'Classic',
     recentColors: ['#d95d39', '#2b7a78', '#f2b705', '#457b9d', '#7c4d8b', '#4f9d69'],
     history: [],
@@ -999,26 +1001,34 @@
   }
 
   function clientToCanvas(clientX, clientY) {
-    const rect = stage.getBoundingClientRect();
+    const rect = colorCanvas.getBoundingClientRect();
     return {
-      x: (clientX - rect.left - state.panX) / state.zoom,
-      y: (clientY - rect.top - state.panY) / state.zoom
+      x: ((clientX - rect.left) / rect.width) * W,
+      y: ((clientY - rect.top) / rect.height) * H
     };
+  }
+
+  function isInsideCanvas(pt) {
+    return pt.x >= 0 && pt.x < W && pt.y >= 0 && pt.y < H;
   }
 
   const pointers = new Map();
   let isDrawing = false;
+  let isPanning = false;
+  let panLast = null;
   let lastPt = null;
   let lastTapTime = 0, lastTapX = 0, lastTapY = 0;
   let pinchStartDist = 0, pinchStartZoom = 1, pinchMid = null;
 
-  colorCanvas.addEventListener('pointerdown', (e) => {
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.stage-hud')) return;
     e.preventDefault();
-    colorCanvas.setPointerCapture(e.pointerId);
+    stage.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
     if (pointers.size === 2) {
       isDrawing = false;
+      isPanning = false;
       activeRegionMask = null;
       const pts = [...pointers.values()];
       pinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
@@ -1038,7 +1048,20 @@
       }
       lastTapTime = now; lastTapX = e.clientX; lastTapY = e.clientY;
 
+      if (state.tool === 'pan') {
+        isPanning = true;
+        panLast = { x: e.clientX, y: e.clientY };
+        return;
+      }
+
       const pt = clientToCanvas(e.clientX, e.clientY);
+      if (!isInsideCanvas(pt)) {
+        // Dragging on background margin pans the canvas smoothly
+        isPanning = true;
+        panLast = { x: e.clientX, y: e.clientY };
+        return;
+      }
+
       if (state.tool === 'fill') {
         floodFill(pt.x, pt.y);
       } else {
@@ -1056,7 +1079,7 @@
     }
   });
 
-  colorCanvas.addEventListener('pointermove', (e) => {
+  stage.addEventListener('pointermove', (e) => {
     if (!pointers.has(e.pointerId)) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
@@ -1071,6 +1094,14 @@
       return;
     }
 
+    if (isPanning && pointers.size === 1 && panLast) {
+      state.panX += e.clientX - panLast.x;
+      state.panY += e.clientY - panLast.y;
+      panLast = { x: e.clientX, y: e.clientY };
+      applyTransform();
+      return;
+    }
+
     if (isDrawing && pointers.size === 1) {
       const pt = clientToCanvas(e.clientX, e.clientY);
       drawSegment(lastPt.x, lastPt.y, pt.x, pt.y);
@@ -1081,6 +1112,10 @@
   function endPointer(e) {
     pointers.delete(e.pointerId);
     if (pointers.size < 2) pinchStartDist = 0;
+    if (pointers.size === 0) {
+      isPanning = false;
+      panLast = null;
+    }
     if (isDrawing && pointers.size === 0) {
       isDrawing = false;
       activeRegionMask = null;
@@ -1089,8 +1124,8 @@
       markDirtyAndSave();
     }
   }
-  colorCanvas.addEventListener('pointerup', endPointer);
-  colorCanvas.addEventListener('pointercancel', endPointer);
+  stage.addEventListener('pointerup', endPointer);
+  stage.addEventListener('pointercancel', endPointer);
 
   stage.addEventListener('wheel', (e) => {
     e.preventDefault();
