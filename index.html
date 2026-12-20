@@ -469,7 +469,7 @@
         <button class="tool-btn" data-tool="shape-circle"><span class="tool-emoji">⭕</span>Circle</button>
         <button class="tool-btn" data-tool="shape-rect"><span class="tool-emoji">⬜</span>Box</button>
         <button class="tool-btn" id="blankPageBtn" type="button"><span class="tool-emoji">📄</span>Blank Page</button>
-        <button class="tool-btn" id="inspoWheelBtn" type="button" style="grid-column: span 2;"><span class="tool-emoji">🎡</span>Inspo Wheel</button>
+        <button class="tool-btn" id="inspoWheelBtn" type="button" style="grid-column: span 2; display: none;"><span class="tool-emoji">🎡</span>Inspo Wheel</button>
       </div>
     </div>
 
@@ -817,6 +817,15 @@
 
   let savedColoringSnapshot = null;
 
+  function updateModeUI() {
+    const isDraw = state.currentSourceType === 'drawing';
+    const inspoBtn = document.getElementById('inspoWheelBtn');
+    if (inspoBtn) inspoBtn.style.display = isDraw ? 'flex' : 'none';
+    if (!isDraw) {
+      document.getElementById('inspoPromptChip').classList.remove('show');
+    }
+  }
+
   async function startBlankDrawing() {
     if (state.currentSourceType !== 'drawing') {
       savedColoringSnapshot = {
@@ -839,6 +848,7 @@
     state.currentTitle = 'My Drawing';
     state.currentSourceType = 'drawing';
     state.dirty = false;
+    updateModeUI();
     selectColor('#000000');
     state.brushSize = 6;
     document.getElementById('brushSize').value = 6;
@@ -861,6 +871,7 @@
         state.history = []; state.historyIdx = -1;
         pushHistory();
         state.dirty = false;
+        updateModeUI();
         setTool('fill');
         fitToStage();
         showHint('🎨 Back to coloring mode!', 2200);
@@ -868,6 +879,7 @@
       }
       state.currentSourceType = 'gallery';
     }
+    updateModeUI();
     setTool('fill');
     showHint('🎨 Coloring mode active!', 2000);
   }
@@ -905,6 +917,7 @@
       state.currentTitle = scene.title;
       state.currentSourceType = 'gallery';
       state.dirty = false;
+      updateModeUI();
       loadingBadge.classList.remove('show');
       fitToStage();
     };
@@ -1014,6 +1027,7 @@
       state.currentTitle = 'My Photo Page';
       state.currentSourceType = 'photo';
       state.dirty = false;
+      updateModeUI();
     }
     rebuildLineMask();
     document.getElementById('photoSettingsBox').style.display = 'flex';
@@ -1644,6 +1658,7 @@
     state.currentDocId = item.id;
     state.currentTitle = item.title;
     state.currentSourceType = item.sourceType;
+    updateModeUI();
     state.history = []; state.historyIdx = -1;
     pushHistory();
     document.getElementById('photoSettingsBox').style.display = 'none';
