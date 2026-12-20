@@ -624,7 +624,7 @@
     <div class="modal-body inspo-body">
       <div class="wheel-wrap">
         <div class="wheel-pointer"></div>
-        <canvas id="wheelCanvas" width="600" height="600"></canvas>
+        <canvas id="wheelCanvas" width="900" height="900"></canvas>
         <button class="wheel-hub" id="wheelHubBtn" type="button">SPIN</button>
       </div>
       <div class="inspo-result">
@@ -1914,7 +1914,7 @@
     if (e.ctrlKey) e.preventDefault();
   }, { passive: false });
 
-  // ---------- Drawing Inspo Wheel (All-in-One Wheel) ----------
+  // ---------- Drawing Inspo Wheel (All-in-One Wheel: 53 Ideas) ----------
   const INSPO_ITEMS = [
     { emoji: '🦖', label: 'T-Rex Volcano' },
     { emoji: '🐱', label: 'Samurai Cat' },
@@ -1943,7 +1943,32 @@
     { emoji: '🏔️', label: 'Ice Fortress' },
     { emoji: '🏜️', label: 'Desert Oasis' },
     { emoji: '🎡', label: 'Sky Carnival' },
-    { emoji: '🦾', label: 'Giant Mech Suit' }
+    { emoji: '🦾', label: 'Giant Mech Suit' },
+    { emoji: '🌋', label: 'Lava Fortress' },
+    { emoji: '🧙', label: 'Wizard Tower' },
+    { emoji: '🐆', label: 'Jungle Panther' },
+    { emoji: '👽', label: 'Alien Market' },
+    { emoji: '⛵', label: 'Viking Longship' },
+    { emoji: '🦋', label: 'Crystal Butterfly' },
+    { emoji: '🦁', label: 'Armored Lion' },
+    { emoji: '🐋', label: 'Galaxy Whale' },
+    { emoji: '⛩️', label: 'Samurai Dojo' },
+    { emoji: '🦕', label: 'Dino Canyon' },
+    { emoji: '🎢', label: 'Monster Coaster' },
+    { emoji: '🦈', label: 'Megalodon Bay' },
+    { emoji: '🏚️', label: 'Haunted Mansion' },
+    { emoji: '🦅', label: 'Thunder Griffin' },
+    { emoji: '🚂', label: 'Steampunk Train' },
+    { emoji: '🌵', label: 'Canyon Outpost' },
+    { emoji: '🐊', label: 'Swamp Croc' },
+    { emoji: '🛡️', label: 'Dragon Knight' },
+    { emoji: '🚁', label: 'Rescue Chopper' },
+    { emoji: '🐼', label: 'Martial Panda' },
+    { emoji: '💎', label: 'Crystal Cavern' },
+    { emoji: '🏛️', label: 'Sunken Atlantis' },
+    { emoji: '🏍️', label: 'Cyber Moto' },
+    { emoji: '🐻', label: 'Grizzly Camp' },
+    { emoji: '⚡', label: 'Storm Lighthouse' }
   ];
   const INSPO_TWISTS = [
     'Bonus twist: Add lightning or a dramatic sky!',
@@ -1965,9 +1990,9 @@
     const items = INSPO_ITEMS;
     const n = items.length;
     const arc = (Math.PI * 2) / n;
-    const cx = 300, cy = 300, r = 286;
+    const cx = 450, cy = 450, r = 432;
 
-    wCtx.clearRect(0, 0, 600, 600);
+    wCtx.clearRect(0, 0, 900, 900);
     wCtx.save();
     wCtx.translate(cx, cy);
     wCtx.rotate(wheelAngle);
@@ -1981,7 +2006,7 @@
       wCtx.closePath();
       wCtx.fillStyle = WHEEL_COLORS[i % WHEEL_COLORS.length];
       wCtx.fill();
-      wCtx.lineWidth = 2.5;
+      wCtx.lineWidth = 2;
       wCtx.strokeStyle = '#ffffff';
       wCtx.stroke();
 
@@ -1991,8 +2016,8 @@
       wCtx.textAlign = 'right';
       wCtx.textBaseline = 'middle';
       wCtx.fillStyle = '#ffffff';
-      wCtx.font = '700 13.5px "Plus Jakarta Sans", sans-serif';
-      wCtx.shadowColor = 'rgba(0,0,0,0.4)';
+      wCtx.font = '700 13px "Plus Jakarta Sans", sans-serif';
+      wCtx.shadowColor = 'rgba(0,0,0,0.45)';
       wCtx.shadowBlur = 3;
       wCtx.fillText(`${items[i].emoji} ${items[i].label}`, r - 14, 0);
       wCtx.restore();
@@ -2001,7 +2026,7 @@
     // Outer rim
     wCtx.beginPath();
     wCtx.arc(0, 0, r, 0, Math.PI * 2);
-    wCtx.lineWidth = 8;
+    wCtx.lineWidth = 10;
     wCtx.strokeStyle = '#1e1b18';
     wCtx.stroke();
     wCtx.restore();
