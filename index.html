@@ -830,11 +830,18 @@
       <button class="btn" id="closeAlbumBtn">✕ Close</button>
     </div>
     <div class="modal-body">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:14px;">
+        <div class="palette-tabs" id="albumViewTabs" style="margin:0;">
+          <button class="pal-tab active" data-aview="active" id="albumActiveTab" type="button">📚 Saved Photos (0)</button>
+          <button class="pal-tab" data-aview="trash" id="albumTrashTab" type="button">🗑️ Recently Deleted (0)</button>
+        </div>
+        <button class="btn btn-done" id="restoreAllAlbumBtn" type="button" style="display:none; min-height:34px; padding:6px 12px; font-size:12px;">♻️ Restore All</button>
+      </div>
       <div class="gallery-grid" id="albumGrid"></div>
       <div class="empty-state" id="albumEmpty" style="display:none;">
-        <div style="font-size:40px; margin-bottom:10px;">🎨</div>
-        <div style="font-weight:700; color:var(--ink); margin-bottom:4px;">Your album is empty</div>
-        <div>Start coloring any gallery picture or your own photo—your progress saves here automatically so you never have to restart.</div>
+        <div style="font-size:40px; margin-bottom:10px;" id="albumEmptyIcon">🎨</div>
+        <div style="font-weight:700; color:var(--ink); margin-bottom:4px;" id="albumEmptyTitle">Your album is empty</div>
+        <div id="albumEmptyDesc">Start coloring any gallery picture or your own photo—your progress saves here automatically so you never have to restart.</div>
       </div>
     </div>
   </div>
@@ -1966,7 +1973,8 @@
 
   async function refreshAlbumBadge() {
     const all = await dbGetAll();
-    document.getElementById('albumCount').textContent = all.length;
+    const activeCount = all.filter((it) => !it.deletedAt).length;
+    document.getElementById('albumCount').textContent = activeCount;
   }
 
   async function loadAlbumItem(item) {
@@ -2067,39 +2075,112 @@
     });
   }
 
+  let albumView = 'active';
+
+  document.querySelectorAll('#albumViewTabs .pal-tab').forEach((btn) => {
+    btn.onclick = () => {
+      albumView = btn.dataset.aview;
+      document.querySelectorAll('#albumViewTabs .pal-tab').forEach((b) => b.classList.toggle('active', b === btn));
+      renderAlbum();
+    };
+  });
+
+  document.getElementById('restoreAllAlbumBtn').onclick = async () => {
+    const all = await dbGetAll();
+    const trashed = all.filter((it) => !!it.deletedAt);
+    for (const item of trashed) {
+      delete item.deletedAt;
+      await dbPut(item);
+    }
+    await refreshAlbumBadge();
+    albumView = 'active';
+    document.querySelectorAll('#albumViewTabs .pal-tab').forEach((b) => b.classList.toggle('active', b.dataset.aview === 'active'));
+    renderAlbum();
+    showHint('♻️ Restored all deleted photos to My Album!', 2400);
+  };
+
   async function renderAlbum() {
-    const items = await dbGetAll();
+    const all = await dbGetAll();
+    const activeItems = all.filter((it) => !it.deletedAt);
+    const trashItems = all.filter((it) => !!it.deletedAt).sort((a, b) => (b.deletedAt || 0) - (a.deletedAt || 0));
+
+    document.getElementById('albumActiveTab').textContent = `📚 Saved Photos (${activeItems.length})`;
+    document.getElementById('albumTrashTab').textContent = `🗑️ Recently Deleted (${trashItems.length})`;
+    document.getElementById('restoreAllAlbumBtn').style.display = (albumView === 'trash' && trashItems.length > 0) ? 'inline-flex' : 'none';
+
+    const items = albumView === 'trash' ? trashItems : activeItems;
     const grid = document.getElementById('albumGrid');
     const empty = document.getElementById('albumEmpty');
     grid.innerHTML = '';
+
     if (!items.length) {
       empty.style.display = 'block';
+      if (albumView === 'trash') {
+        document.getElementById('albumEmptyIcon').textContent = '🗑️';
+        document.getElementById('albumEmptyTitle').textContent = 'Recently Deleted is empty';
+        document.getElementById('albumEmptyDesc').textContent = 'Any photo you delete from My Album will show up here so you can restore it anytime.';
+      } else {
+        document.getElementById('albumEmptyIcon').textContent = '🎨';
+        document.getElementById('albumEmptyTitle').textContent = 'Your album is empty';
+        document.getElementById('albumEmptyDesc').textContent = 'Start coloring any gallery picture or your own photo—your progress saves here automatically so you never have to restart.';
+      }
       return;
     }
+
     empty.style.display = 'none';
     items.forEach((item) => {
       const card = document.createElement('div');
       card.className = 'gal-card';
       const dateStr = new Date(item.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-      card.innerHTML = `
-        <div class="gal-thumb">
-          <img src="${item.thumbData}" alt="${item.title}"/>
-          ${item.completed ? '<span class="done-badge">✅ Done</span>' : ''}
-        </div>
-        <div class="gal-meta"><span>${item.title}</span><span style="font-size:10px;color:var(--ink-muted);">${dateStr}</span></div>
-        <div class="album-actions">
-          <button class="btn btn-primary resume-btn">${item.completed ? 'Open' : 'Resume'}</button>
-          <button class="btn del-btn">Delete</button>
-        </div>
-      `;
-      card.querySelector('.resume-btn').onclick = (e) => { e.stopPropagation(); loadAlbumItem(item); };
-      card.querySelector('.del-btn').onclick = async (e) => {
-        e.stopPropagation();
-        await dbDelete(item.id);
-        await refreshAlbumBadge();
-        renderAlbum();
-      };
-      card.onclick = () => loadAlbumItem(item);
+
+      if (albumView === 'trash') {
+        card.innerHTML = `
+          <div class="gal-thumb">
+            <img src="${item.thumbData}" alt="${item.title}" style="opacity:0.85;"/>
+          </div>
+          <div class="gal-meta"><span>${item.title}</span><span style="font-size:10px;color:var(--ink-muted);">Deleted</span></div>
+          <div class="album-actions">
+            <button class="btn btn-done restore-btn">♻️ Restore</button>
+            <button class="btn perm-del-btn" style="color:#b33a22;">Delete Forever</button>
+          </div>
+        `;
+        card.querySelector('.restore-btn').onclick = async (e) => {
+          e.stopPropagation();
+          delete item.deletedAt;
+          await dbPut(item);
+          await refreshAlbumBadge();
+          renderAlbum();
+          showHint(`♻️ Restored "${item.title}" to My Album!`, 2200);
+        };
+        card.querySelector('.perm-del-btn').onclick = async (e) => {
+          e.stopPropagation();
+          await dbDelete(item.id);
+          await refreshAlbumBadge();
+          renderAlbum();
+        };
+      } else {
+        card.innerHTML = `
+          <div class="gal-thumb">
+            <img src="${item.thumbData}" alt="${item.title}"/>
+            ${item.completed ? '<span class="done-badge">✅ Done</span>' : ''}
+          </div>
+          <div class="gal-meta"><span>${item.title}</span><span style="font-size:10px;color:var(--ink-muted);">${dateStr}</span></div>
+          <div class="album-actions">
+            <button class="btn btn-primary resume-btn">${item.completed ? 'Open' : 'Resume'}</button>
+            <button class="btn del-btn">Delete</button>
+          </div>
+        `;
+        card.querySelector('.resume-btn').onclick = (e) => { e.stopPropagation(); loadAlbumItem(item); };
+        card.querySelector('.del-btn').onclick = async (e) => {
+          e.stopPropagation();
+          item.deletedAt = Date.now();
+          await dbPut(item);
+          await refreshAlbumBadge();
+          renderAlbum();
+          showHint('Moved to Recently Deleted — you can restore it anytime!', 2400);
+        };
+        card.onclick = () => loadAlbumItem(item);
+      }
       grid.appendChild(card);
     });
   }
@@ -2880,7 +2961,7 @@
   }
 
   async function openAlbum3DPicker() {
-    const items = await dbGetAll();
+    const items = (await dbGetAll()).filter((it) => !it.deletedAt);
     const grid = document.getElementById('album3dGrid');
     const empty = document.getElementById('album3dEmpty');
     grid.innerHTML = '';
