@@ -686,6 +686,16 @@
           <button class="nudge-btn" id="nudgeRight" title="Move Right">▶ Right</button>
         </div>
         <button class="btn" id="del3dTopBtn" type="button" style="width:100%; justify-content:center; color:#b33a22; border-color:#e8b4a8; background:#fff6f4;">🗑️ Delete Selected Shape</button>
+        <div class="slider-row">
+          <div class="slider-head"><span>Move Distance</span><span id="moveDist3dVal">0.50</span></div>
+          <input type="range" id="moveDist3d" min="0.05" max="5" step="0.05" value="0.5" />
+          <div id="moveDist3dPresets" style="display:grid; grid-template-columns:repeat(4,1fr); gap:4px; margin-top:4px;">
+            <button class="pal-tab" type="button" data-movedist="0.1" style="padding:4px 0; font-size:11px;">Tiny</button>
+            <button class="pal-tab active" type="button" data-movedist="0.5" style="padding:4px 0; font-size:11px;">0.5</button>
+            <button class="pal-tab" type="button" data-movedist="1" style="padding:4px 0; font-size:11px;">1.0</button>
+            <button class="pal-tab" type="button" data-movedist="2.5" style="padding:4px 0; font-size:11px;">Far</button>
+          </div>
+        </div>
         <label class="toggle-row">
           <span>Snap to Grid</span>
           <input type="checkbox" id="snap3dGrid" checked />
@@ -3493,10 +3503,18 @@ function addShape(type, posOverride = null) {
 
 function nudgeSelected(dx, dy, dz) {
   if (!selected) return;
-  const step = document.getElementById('snap3dGrid').checked ? 0.5 : 0.2;
-  selected.position.x += dx * step;
-  selected.position.y = Math.max(0, selected.position.y + dy * step);
-  selected.position.z += dz * step;
+  const distEl = document.getElementById('moveDist3d');
+  const step = distEl ? (parseFloat(distEl.value) || 0.5) : 0.5;
+  const snap = document.getElementById('snap3dGrid').checked;
+  let nx = selected.position.x + dx * step;
+  let ny = Math.max(0, selected.position.y + dy * step);
+  let nz = selected.position.z + dz * step;
+  if (snap && step > 0) {
+    if (dx !== 0) nx = Math.round(nx / step) * step;
+    if (dy !== 0) ny = Math.max(0, Math.round(ny / step) * step);
+    if (dz !== 0) nz = Math.round(nz / step) * step;
+  }
+  selected.position.set(nx, ny, nz);
   updateHelper();
 }
 
@@ -3541,6 +3559,24 @@ document.getElementById('nudgeBack').onclick = () => nudgeSelected(0, 0, -1);
 document.getElementById('nudgeFwd').onclick = () => nudgeSelected(0, 0, 1);
 document.getElementById('nudgeUpY').onclick = () => nudgeSelected(0, 1, 0);
 document.getElementById('nudgeDownY').onclick = () => nudgeSelected(0, -1, 0);
+
+function setMoveDistance3d(val) {
+  const v = Math.max(0.05, Math.min(5, Number(val) || 0.5));
+  const slider = document.getElementById('moveDist3d');
+  const label = document.getElementById('moveDist3dVal');
+  if (slider) slider.value = String(v);
+  if (label) label.textContent = v.toFixed(2);
+  document.querySelectorAll('#moveDist3dPresets [data-movedist]').forEach((b) => {
+    b.classList.toggle('active', Math.abs(parseFloat(b.dataset.movedist) - v) < 0.001);
+  });
+}
+const moveDistSlider = document.getElementById('moveDist3d');
+if (moveDistSlider) {
+  moveDistSlider.oninput = (e) => setMoveDistance3d(e.target.value);
+}
+document.querySelectorAll('#moveDist3dPresets [data-movedist]').forEach((btn) => {
+  btn.onclick = () => setMoveDistance3d(btn.dataset.movedist);
+});
 
 document.getElementById('sAll3d').oninput = (e) => {
   if (!selected) return;
