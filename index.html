@@ -680,6 +680,26 @@
           <button class="tool-btn" data-shape3d="oak"><span class="tool-emoji">🌳</span>Oak Tree</button>
           <button class="tool-btn" data-shape3d="cactus"><span class="tool-emoji">🌵</span>Cactus</button>
           <button class="tool-btn" data-shape3d="flower"><span class="tool-emoji">🌸</span>Flower</button>
+          <!-- Weapons -->
+          <button class="tool-btn" data-shape3d="sword"><span class="tool-emoji">⚔️</span>Sword</button>
+          <button class="tool-btn" data-shape3d="shield"><span class="tool-emoji">🛡️</span>Shield</button>
+          <button class="tool-btn" data-shape3d="wand"><span class="tool-emoji">🪄</span>Magic Wand</button>
+          <button class="tool-btn" data-shape3d="bow"><span class="tool-emoji">🏹</span>Bow</button>
+          <button class="tool-btn" data-shape3d="axe"><span class="tool-emoji">🪓</span>Battle Axe</button>
+          <button class="tool-btn" data-shape3d="trident"><span class="tool-emoji">🔱</span>Trident</button>
+        </div>
+      </div>
+
+      <div class="control-box" id="equipWeapon3dBox" style="display:none; background:#fffbeb; border-color:#fcd34d;">
+        <p class="sec-title" style="margin-bottom:4px; color:#92400e;">⚔️ Hold Weapon</p>
+        <div id="equipWeapon3dGrid" style="display:grid; grid-template-columns:repeat(4,1fr); gap:4px;">
+          <button class="pal-tab active" type="button" data-weapon3d="none" style="padding:5px 2px; font-size:11px;">None</button>
+          <button class="pal-tab" type="button" data-weapon3d="sword" style="padding:5px 2px; font-size:11px;">⚔️ Sword</button>
+          <button class="pal-tab" type="button" data-weapon3d="shield" style="padding:5px 2px; font-size:11px;">🛡️ Shield</button>
+          <button class="pal-tab" type="button" data-weapon3d="wand" style="padding:5px 2px; font-size:11px;">🪄 Wand</button>
+          <button class="pal-tab" type="button" data-weapon3d="bow" style="padding:5px 2px; font-size:11px;">🏹 Bow</button>
+          <button class="pal-tab" type="button" data-weapon3d="axe" style="padding:5px 2px; font-size:11px;">🪓 Axe</button>
+          <button class="pal-tab" type="button" data-weapon3d="trident" style="padding:5px 2px; font-size:11px; grid-column:span 2;">🔱 Trident</button>
         </div>
       </div>
 
@@ -3575,6 +3595,72 @@ function buildObject3D(type, colorHex, matKind) {
       const ang = (i * Math.PI * 2) / 6;
       g.add(part(new THREE.SphereGeometry(0.2, 14, 10), c, Math.cos(ang) * 0.34, 1.2 + Math.sin(ang) * 0.34, 0.04, 0, 0, 0, true));
     }
+  } else if (type === 'sword') {
+    label = 'Sword';
+    const c = colorHex;
+    // Pommel + leather grip + golden crossguard + gleaming blade
+    g.add(part(new THREE.SphereGeometry(0.09, 10, 8), '#dc2626', 0, 0.09, 0));
+    g.add(part(new THREE.CylinderGeometry(0.055, 0.06, 0.34, 12), '#78350f', 0, 0.28, 0));
+    g.add(part(new THREE.BoxGeometry(0.46, 0.08, 0.12), '#facc15', 0, 0.48, 0));
+    g.add(part(new THREE.BoxGeometry(0.14, 1.05, 0.045), '#e2e8f0', 0, 1.04, 0, 0, 0, 0, true));
+    g.add(part(new THREE.ConeGeometry(0.095, 0.26, 4), '#f8fafc', 0, 1.69, 0, 0, Math.PI / 4, 0, true));
+  } else if (type === 'shield') {
+    label = 'Shield';
+    const c = colorHex;
+    // Crest shield body + golden rim + star emblem + back handle
+    const body = part(new THREE.CylinderGeometry(0.52, 0.42, 0.09, 6), c, 0, 0.56, 0, Math.PI / 2, 0, 0, true);
+    body.scale.set(0.92, 1, 1.15);
+    g.add(body);
+    const rim = part(new THREE.TorusGeometry(0.44, 0.045, 10, 6), '#facc15', 0, 0.56, 0.04);
+    rim.scale.set(0.92, 1.15, 1);
+    g.add(rim);
+    g.add(part(new THREE.OctahedronGeometry(0.16, 0), '#fef08a', 0, 0.58, 0.07)); // center gem
+    g.add(part(new THREE.BoxGeometry(0.08, 0.28, 0.12), '#78350f', 0, 0.56, -0.08)); // back grip
+  } else if (type === 'wand') {
+    label = 'Magic Wand';
+    const c = colorHex;
+    // Sleek wand shaft + glowing magic star tip + sparkles
+    g.add(part(new THREE.CylinderGeometry(0.032, 0.055, 1.12, 12), '#7c3aed', 0, 0.56, 0, 0, 0, 0, true));
+    g.add(part(new THREE.TorusGeometry(0.08, 0.022, 8, 16), '#facc15', 0, 1.08, 0, Math.PI / 2, 0, 0));
+    const star1 = part(new THREE.OctahedronGeometry(0.22, 0), '#fde047', 0, 1.24, 0);
+    const star2 = part(new THREE.OctahedronGeometry(0.22, 0), '#f472b6', 0, 1.24, 0, 0, Math.PI / 4, Math.PI / 4);
+    [star1, star2].forEach((s) => {
+      if (s.material && s.material.emissive) {
+        s.material.emissive = new THREE.Color('#facc15');
+        s.material.emissiveIntensity = 0.65;
+      }
+      g.add(s);
+    });
+  } else if (type === 'bow') {
+    label = 'Bow';
+    const c = colorHex;
+    // Curved wooden bow limbs + bowstring + arrow
+    g.add(part(new THREE.TorusGeometry(0.62, 0.045, 10, 22, Math.PI * 0.92), '#92400e', 0, 0.66, -0.08, 0, 0, -Math.PI * 0.46, true));
+    g.add(part(new THREE.CylinderGeometry(0.012, 0.012, 1.2, 8), '#f8fafc', 0, 0.66, -0.14)); // bowstring
+    // Loaded arrow pointing forward (+Z)
+    g.add(part(new THREE.CylinderGeometry(0.022, 0.022, 1.05, 8), '#d97706', 0, 0.66, 0.22, Math.PI / 2, 0, 0));
+    g.add(part(new THREE.ConeGeometry(0.07, 0.2, 4), '#e2e8f0', 0, 0.66, 0.8, Math.PI / 2, 0, 0)); // arrowhead
+    g.add(part(new THREE.BoxGeometry(0.14, 0.08, 0.16), '#ef4444', 0, 0.66, -0.26)); // fletching
+  } else if (type === 'axe') {
+    label = 'Battle Axe';
+    const c = colorHex;
+    // Long wooden handle + golden collar + double curved axe blades
+    g.add(part(new THREE.CylinderGeometry(0.055, 0.065, 1.48, 12), '#78350f', 0, 0.74, 0));
+    g.add(part(new THREE.CylinderGeometry(0.085, 0.085, 0.16, 12), '#facc15', 0, 1.24, 0));
+    const bladeL = part(new THREE.CylinderGeometry(0.32, 0.32, 0.055, 16, 1, false, 0, Math.PI), '#cbd5e1', -0.24, 1.24, 0, Math.PI / 2, 0, Math.PI / 2, true);
+    const bladeR = part(new THREE.CylinderGeometry(0.32, 0.32, 0.055, 16, 1, false, 0, Math.PI), '#cbd5e1', 0.24, 1.24, 0, Math.PI / 2, 0, -Math.PI / 2, true);
+    g.add(bladeL);
+    g.add(bladeR);
+    g.add(part(new THREE.ConeGeometry(0.075, 0.22, 6), '#facc15', 0, 1.56, 0));
+  } else if (type === 'trident') {
+    label = 'Trident';
+    const c = colorHex;
+    // Tall golden staff + crossbar + 3 sea prongs
+    g.add(part(new THREE.CylinderGeometry(0.045, 0.052, 1.45, 12), '#eab308', 0, 0.725, 0, 0, 0, 0, true));
+    g.add(part(new THREE.BoxGeometry(0.54, 0.075, 0.08), '#facc15', 0, 1.42, 0, 0, 0, 0, true));
+    g.add(part(new THREE.ConeGeometry(0.065, 0.56, 8), '#fde047', 0, 1.72, 0, 0, 0, 0, true)); // center prong
+    g.add(part(new THREE.ConeGeometry(0.055, 0.44, 8), '#fde047', -0.24, 1.66, 0, 0, 0, 0.12, true)); // L prong
+    g.add(part(new THREE.ConeGeometry(0.055, 0.44, 8), '#fde047', 0.24, 1.66, 0, 0, 0, -0.12, true)); // R prong
   }
 
   g.userData = { type, label, colorHex, matKind };
@@ -3725,12 +3811,88 @@ function updateHelper() {
     document.querySelectorAll('#mat3dTabs .pal-tab').forEach((b) => {
       b.classList.toggle('active', b.dataset.mat3d === (selected.userData.matKind || 'matte'));
     });
+    const equipBox = document.getElementById('equipWeapon3dBox');
+    if (equipBox) {
+      const canHold = Boolean(WEAPON_MOUNTS[selected.userData.type]);
+      equipBox.style.display = canHold ? 'flex' : 'none';
+      if (canHold) {
+        const curW = selected.userData.heldWeapon || 'none';
+        document.querySelectorAll('#equipWeapon3dGrid [data-weapon3d]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.weapon3d === curW);
+        });
+      }
+    }
   } else {
     boxHelper.visible = false;
     selPill.textContent = 'Tap a shape to select • Drag to spin camera';
+    const equipBox = document.getElementById('equipWeapon3dBox');
+    if (equipBox) equipBox.style.display = 'none';
   }
   countLabel.textContent = `${shapes.length} ${shapes.length === 1 ? 'item' : 'items'}`;
 }
+
+const WEAPON_MOUNTS = {
+  person:       { pos: [0.54, 0.88, 0.22], rot: [0.25, 0, -0.18], scale: 0.72, shieldPos: [-0.56, 1.02, 0.28], shieldRot: [0, 0.2, 0] },
+  robot:        { pos: [0.6, 0.92, 0.24],  rot: [0.25, 0, -0.18], scale: 0.76, shieldPos: [-0.62, 1.06, 0.28], shieldRot: [0, 0.2, 0] },
+  knight:       { pos: [0.56, 0.88, 0.24], rot: [0.25, 0, -0.18], scale: 0.76, shieldPos: [-0.58, 1.02, 0.28], shieldRot: [0, 0.2, 0] },
+  astronaut:    { pos: [0.56, 0.88, 0.24], rot: [0.25, 0, -0.18], scale: 0.74, shieldPos: [-0.58, 1.02, 0.28], shieldRot: [0, 0.2, 0] },
+  trex:         { pos: [0.52, 1.12, 0.64], rot: [0.35, 0, -0.2],  scale: 0.84, shieldPos: [-0.54, 1.15, 0.64], shieldRot: [0, 0.25, 0] },
+  bronto:       { pos: [0.28, 2.64, 1.32], rot: [0.45, 0, -0.3],  scale: 0.8,  shieldPos: [-0.34, 2.58, 1.28], shieldRot: [0, 0.25, 0] },
+  stego:        { pos: [0.28, 0.72, 1.36], rot: [0.4, 0, -0.3],   scale: 0.76, shieldPos: [-0.34, 0.78, 1.3],  shieldRot: [0, 0.25, 0] },
+  tricera:      { pos: [0.38, 0.92, 1.34], rot: [0.35, 0, -0.28], scale: 0.82, shieldPos: [-0.42, 0.96, 1.3],  shieldRot: [0, 0.25, 0] },
+  ptero:        { pos: [0.32, 0.86, 0.44], rot: [0.45, 0, -0.25], scale: 0.72, shieldPos: [-0.34, 0.92, 0.44], shieldRot: [0, 0.2, 0] },
+  unicorn:      { pos: [0.44, 1.62, 0.84], rot: [0.25, 0, -0.22], scale: 0.78, shieldPos: [-0.46, 1.56, 0.8],  shieldRot: [0, 0.2, 0] },
+  pegacorn:     { pos: [0.44, 1.62, 0.84], rot: [0.25, 0, -0.22], scale: 0.78, shieldPos: [-0.46, 1.56, 0.8],  shieldRot: [0, 0.2, 0] },
+  baby_unicorn: { pos: [0.36, 1.12, 0.56], rot: [0.25, 0, -0.22], scale: 0.54, shieldPos: [-0.38, 1.08, 0.54], shieldRot: [0, 0.2, 0] },
+  dog:          { pos: [0.28, 0.9, 0.94],  rot: [0.4, 0, -0.3],   scale: 0.58, shieldPos: [-0.32, 0.92, 0.9],  shieldRot: [0, 0.2, 0] },
+  cat:          { pos: [0.26, 0.88, 0.76], rot: [0.4, 0, -0.3],   scale: 0.54, shieldPos: [-0.3, 0.9, 0.74],   shieldRot: [0, 0.2, 0] },
+};
+
+function equipWeaponOnObject(target, weaponType) {
+  if (!target || !target.userData) return;
+  const mountSpec = WEAPON_MOUNTS[target.userData.type];
+  if (!mountSpec) return;
+
+  if (target.userData.heldWeaponGroup) {
+    target.remove(target.userData.heldWeaponGroup);
+    disposeObject3D(target.userData.heldWeaponGroup);
+    target.userData.heldWeaponGroup = null;
+  }
+
+  if (!weaponType || weaponType === 'none') {
+    target.userData.heldWeapon = 'none';
+    if (target === selected) updateHelper();
+    return;
+  }
+
+  const { obj: wGroup } = buildObject3D(weaponType, currentColor, target.userData.matKind || 'glossy');
+  // Keep held weapon's own colors when recoloring the character body
+  wGroup.traverse((child) => {
+    if (child.isMesh) {
+      child.userData.primaryColor = false;
+      child.userData.fixedColor = '#' + child.material.color.getHexString();
+    }
+  });
+
+  const isShield = weaponType === 'shield';
+  const p = isShield ? mountSpec.shieldPos : mountSpec.pos;
+  const r = isShield ? mountSpec.shieldRot : mountSpec.rot;
+  wGroup.position.set(p[0], p[1], p[2]);
+  wGroup.rotation.set(r[0], r[1], r[2]);
+  wGroup.scale.setScalar(mountSpec.scale);
+
+  target.add(wGroup);
+  target.userData.heldWeapon = weaponType;
+  target.userData.heldWeaponGroup = wGroup;
+  if (target === selected) updateHelper();
+}
+
+document.querySelectorAll('#equipWeapon3dGrid [data-weapon3d]').forEach((btn) => {
+  btn.onclick = () => {
+    if (!selected) return;
+    equipWeaponOnObject(selected, btn.dataset.weapon3d);
+  };
+});
 
 function selectShape(obj) {
   selected = obj;
@@ -3775,6 +3937,9 @@ function duplicateSelected(stackOnTop = false) {
   if (!selected) return;
   const d = selected.userData;
   const { obj: clone } = buildObject3D(d.type, d.colorHex || currentColor, d.matKind || currentMatKind);
+  if (d.heldWeapon && d.heldWeapon !== 'none') {
+    equipWeaponOnObject(clone, d.heldWeapon);
+  }
   clone.scale.copy(selected.scale);
   clone.rotation.copy(selected.rotation);
 
