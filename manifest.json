@@ -1,7 +1,7 @@
 {
-  "name": "ChromaPage — Photo Coloring Studio",
-  "short_name": "ChromaPage",
-  "description": "Turn any photo into a detailed coloring page or color high-detail cartoon scenes with auto-saved My Album progress.",
+  "name": "Art Studio",
+  "short_name": "Art Studio",
+  "description": "Coloring, Drawing, and 3D Building Studio for Tablet & Web with auto-saved My Album progress.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#f4f0e8",

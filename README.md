@@ -1,2 +1,2 @@
-# chromapage-studio
-ChromaPage — Photo Coloring Studio for Tablet &amp; Web
+# Art Studio
+Art Studio — Coloring, Drawing & 3D Studio for Tablet & Web
