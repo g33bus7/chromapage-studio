@@ -529,6 +529,62 @@
     font-size: 12px; font-weight: 700; padding: 6px 14px; border-radius: 999px;
     box-shadow: var(--shadow-sm); z-index: 15; white-space: nowrap;
   }
+
+  /* Collage & Sticker Poster Mode */
+  .stage-collage {
+    position: relative;
+    background: radial-gradient(circle at 50% 45%, #ebe6dc 0%, #ddd5c7 100%);
+    overflow: hidden;
+    touch-action: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 46px 18px 20px;
+  }
+  #collageCanvas {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    background: #ffffff;
+    border-radius: 10px;
+    box-shadow: 0 18px 46px rgba(30,27,24,0.18), 0 0 0 1px rgba(0,0,0,0.06);
+    touch-action: none;
+    cursor: grab;
+  }
+  #collageCanvas:active { cursor: grabbing; }
+  .sticker-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+  .sticker-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 10px;
+    min-height: 40px;
+    font-size: 22px;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: transform .1s, background .12s;
+    touch-action: manipulation;
+  }
+  .sticker-btn:hover { background: var(--surface-2); transform: scale(1.06); }
+  .sticker-btn:active { transform: scale(0.92); }
+  .collage-text-input {
+    width: 100%;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    outline: none;
+  }
+  .collage-text-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
 </style>
 </head>
 <body>
@@ -542,10 +598,12 @@
 
   <div class="top-actions">
     <input type="file" id="photoInput" accept="image/*" hidden />
+    <input type="file" id="collagePhotoInput" accept="image/*" hidden />
     <button class="btn btn-primary" id="insertPhotoBtn" title="Insert a photo from your device or Drive">📷 Insert Photo</button>
     <button class="btn btn-mode-active" id="colorModeBtn" title="Switch back to coloring">🎨 Color</button>
     <button class="btn" id="newDrawingBtn" title="Start a blank drawing page">✏️ Draw</button>
     <button class="btn" id="mode3dBtn" title="Build anything with 3D shapes">🧊 3D</button>
+    <button class="btn" id="modeCollageBtn" title="Make posters with photos, text, and stickers">✨ Collage</button>
     <button class="btn" id="openGalleryBtn" title="Browse Cartoon Coloring Gallery">🖼️ Gallery</button>
     <button class="btn" id="openAlbumBtn" title="Resume saved progress">📚 My Album <span class="badge-count" id="albumCount">0</span></button>
     <button class="btn btn-icon" id="undoBtn" title="Undo" disabled>↩️</button>
@@ -826,6 +884,110 @@
         <button class="btn" id="clear3dBtn" style="justify-content:center; color:#b33a22;">🧹 Clear All</button>
       </div>
     </div>
+
+    <!-- Collage & Sticker Mode Left Controls -->
+    <div id="panelCollageControls" style="display:none; flex-direction:column; gap:13px;">
+      <button class="btn btn-done" id="saveCollageAlbumBtn" type="button" style="width:100%; justify-content:center; font-size:14px; min-height:44px;" title="Save your poster to My Album">💾 Save Poster</button>
+
+      <!-- Selected Collage Item Controls -->
+      <div class="control-box" id="collageSelBox" style="display:none; background:#fffbeb; border-color:#fcd34d;">
+        <p class="sec-title" id="collageSelTitle" style="margin-bottom:4px; color:#92400e;">✨ Selected Item</p>
+        <div id="collageTextEditWrap" style="display:none; flex-direction:column; gap:6px; margin-bottom:6px;">
+          <input type="text" class="collage-text-input" id="collageEditTextInput" placeholder="Edit text..." />
+          <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:4px;" id="collageFontTabs">
+            <button class="pal-tab active" type="button" data-cfont="bold" style="padding:4px 2px; font-size:11px;">Bold</button>
+            <button class="pal-tab" type="button" data-cfont="comic" style="padding:4px 2px; font-size:11px;">Bubble</button>
+            <button class="pal-tab" type="button" data-cfont="serif" style="padding:4px 2px; font-size:11px;">Fancy</button>
+            <button class="pal-tab" type="button" data-cfont="script" style="padding:4px 2px; font-size:11px;">Script</button>
+            <button class="pal-tab" type="button" data-cfont="neon" style="padding:4px 2px; font-size:11px; grid-column:span 2;">⚡ Neon</button>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:4px;" id="collageTextStyleTabs">
+            <button class="pal-tab active" type="button" data-ctstyle="outline" style="padding:4px 2px; font-size:10.5px;">Outline</button>
+            <button class="pal-tab" type="button" data-ctstyle="shadow" style="padding:4px 2px; font-size:10.5px;">Shadow</button>
+            <button class="pal-tab" type="button" data-ctstyle="banner" style="padding:4px 2px; font-size:10.5px;">Banner</button>
+            <button class="pal-tab" type="button" data-ctstyle="plain" style="padding:4px 2px; font-size:10.5px;">Plain</button>
+          </div>
+        </div>
+        <div id="collagePhotoFrameWrap" style="display:none; margin-bottom:6px;">
+          <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:4px;" id="collagePhotoFrameTabs">
+            <button class="pal-tab active" type="button" data-pframe="polaroid" style="padding:4px 2px; font-size:10.5px;">Polaroid</button>
+            <button class="pal-tab" type="button" data-pframe="tape" style="padding:4px 2px; font-size:10.5px;">Tape</button>
+            <button class="pal-tab" type="button" data-pframe="round" style="padding:4px 2px; font-size:10.5px;">Rounded</button>
+            <button class="pal-tab" type="button" data-pframe="circle" style="padding:4px 2px; font-size:10.5px;">Circle</button>
+            <button class="pal-tab" type="button" data-pframe="none" style="padding:4px 2px; font-size:10.5px; grid-column:span 2;">No Frame</button>
+          </div>
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Size</span><span id="collageSizeVal">100%</span></div>
+          <input type="range" id="collageSizeSlider" min="25" max="350" step="5" value="100" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Rotate</span><span id="collageRotVal">0°</span></div>
+          <input type="range" id="collageRotSlider" min="-180" max="180" step="5" value="0" />
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:5px; margin-top:4px;">
+          <button class="btn" id="collageFrontBtn" type="button" style="justify-content:center; padding:6px 4px; font-size:11.5px;">⬆️ Front</button>
+          <button class="btn" id="collageBackBtn" type="button" style="justify-content:center; padding:6px 4px; font-size:11.5px;">⬇️ Back</button>
+          <button class="btn" id="collageCopyBtn" type="button" style="justify-content:center; padding:6px 4px; font-size:11.5px;">📋 Copy</button>
+          <button class="btn" id="collageDelBtn" type="button" style="justify-content:center; padding:6px 4px; font-size:11.5px; color:#b33a22; border-color:#e8b4a8; background:#fff6f4;">🗑️ Delete</button>
+        </div>
+      </div>
+
+      <!-- Add Photos -->
+      <div class="control-box">
+        <p class="sec-title" style="margin-bottom:4px;">📷 Add Photos</p>
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          <button class="btn btn-primary" id="collageAddDevicePhotoBtn" type="button" style="width:100%; justify-content:center; font-size:12.5px;">📷 Photo From Device</button>
+          <button class="btn" id="collageAddAlbumPhotoBtn" type="button" style="width:100%; justify-content:center; font-size:12.5px; background:#e0f2fe; border-color:#38bdf8; color:#0369a1;">📚 Photo From My Album</button>
+        </div>
+      </div>
+
+      <!-- Add Poster Text -->
+      <div class="control-box">
+        <p class="sec-title" style="margin-bottom:4px;">🔤 Add Poster Text</p>
+        <input type="text" class="collage-text-input" id="collageNewTextInput" placeholder="Type poster title or words..." />
+        <button class="btn" id="collageAddTextBtn" type="button" style="width:100%; justify-content:center; margin-top:4px; font-size:12.5px;">➕ Add Text to Poster</button>
+      </div>
+
+      <!-- Stickers -->
+      <div>
+        <p class="sec-title">⭐ Stickers</p>
+        <div id="collageStickerCatTabs" style="display:grid; grid-template-columns:repeat(3,1fr); gap:4px; margin-bottom:6px;">
+          <button class="pal-tab active" type="button" data-scat="magic" style="padding:5px 2px; font-size:10.5px;">🦖 Magic</button>
+          <button class="pal-tab" type="button" data-scat="pets" style="padding:5px 2px; font-size:10.5px;">🐾 Pets</button>
+          <button class="pal-tab" type="button" data-scat="cool" style="padding:5px 2px; font-size:10.5px;">🚀 Cool</button>
+          <button class="pal-tab" type="button" data-scat="stars" style="padding:5px 2px; font-size:10.5px;">❤️ Stars</button>
+          <button class="pal-tab" type="button" data-scat="food" style="padding:5px 2px; font-size:10.5px; grid-column:span 2;">🍕 Food &amp; Party</button>
+        </div>
+        <div class="sticker-grid" id="collageStickerGrid"></div>
+      </div>
+
+      <!-- Poster Background & Frame -->
+      <div class="control-box">
+        <p class="sec-title" style="margin-bottom:4px;">🎨 Poster Background</p>
+        <div id="collageBgTabs" style="display:grid; grid-template-columns:repeat(3,1fr); gap:4px;">
+          <button class="pal-tab active" type="button" data-cbg="white" style="padding:5px 2px; font-size:10.5px;">White</button>
+          <button class="pal-tab" type="button" data-cbg="cream" style="padding:5px 2px; font-size:10.5px;">Cream</button>
+          <button class="pal-tab" type="button" data-cbg="sunset" style="padding:5px 2px; font-size:10.5px;">Sunset</button>
+          <button class="pal-tab" type="button" data-cbg="galaxy" style="padding:5px 2px; font-size:10.5px;">Galaxy</button>
+          <button class="pal-tab" type="button" data-cbg="rainbow" style="padding:5px 2px; font-size:10.5px;">Rainbow</button>
+          <button class="pal-tab" type="button" data-cbg="ocean" style="padding:5px 2px; font-size:10.5px;">Ocean</button>
+          <button class="pal-tab" type="button" data-cbg="dots" style="padding:5px 2px; font-size:10.5px;">Dots</button>
+          <button class="pal-tab" type="button" data-cbg="comic" style="padding:5px 2px; font-size:10.5px;">Burst</button>
+          <button class="pal-tab" type="button" data-cbg="custom" style="padding:5px 2px; font-size:10.5px;">Color</button>
+        </div>
+        <p class="sec-title" style="margin-top:8px; margin-bottom:4px;">🖼️ Poster Border</p>
+        <div id="collageBorderTabs" style="display:grid; grid-template-columns:repeat(3,1fr); gap:4px;">
+          <button class="pal-tab active" type="button" data-cborder="none" style="padding:5px 2px; font-size:10.5px;">None</button>
+          <button class="pal-tab" type="button" data-cborder="white" style="padding:5px 2px; font-size:10.5px;">White</button>
+          <button class="pal-tab" type="button" data-cborder="gold" style="padding:5px 2px; font-size:10.5px;">Gold</button>
+          <button class="pal-tab" type="button" data-cborder="comic" style="padding:5px 2px; font-size:10.5px;">Comic</button>
+          <button class="pal-tab" type="button" data-cborder="rainbow" style="padding:5px 2px; font-size:10.5px; grid-column:span 2;">🌈 Rainbow</button>
+        </div>
+      </div>
+
+      <button class="btn" id="collageClearBtn" type="button" style="width:100%; justify-content:center; color:#b33a22;">🧹 Clear Poster</button>
+    </div>
   </aside>
 
   <!-- Center Stage -->
@@ -868,6 +1030,12 @@
       <button class="hud-btn" id="rotQuick3dBtn" title="Rotate Selected 45°" style="width:auto; padding:0 11px; border-radius:999px; font-size:12px;">↻ 45°</button>
       <span class="zoom-label" id="count3dLabel" style="min-width:66px;">0 shapes</span>
     </div>
+  </section>
+
+  <!-- Collage & Sticker Poster Stage -->
+  <section class="stage-collage" id="stageCollage" style="display:none;">
+    <div class="sel-pill" id="collageSelPill">Tap stickers, text, or photos to add • Drag to move anywhere!</div>
+    <canvas id="collageCanvas" width="1200" height="900"></canvas>
   </section>
 
   <!-- Right Panel -->
@@ -1060,6 +1228,19 @@
   </div>
 </div>
 
+<!-- Collage Album Photo Picker Modal -->
+<div class="modal-backdrop" id="collageAlbumModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>📚 Add Photo From My Album</h2>
+      <button class="btn" id="closeCollageAlbumBtn" type="button">✕ Close</button>
+    </div>
+    <div class="modal-body">
+      <div class="gallery-grid" id="collageAlbumGrid"></div>
+    </div>
+  </div>
+</div>
+
 <!-- 6-Second Fireworks Celebration Overlay -->
 <div class="fireworks-overlay" id="fireworksOverlay" aria-live="polite">
   <canvas id="fireworksCanvas"></canvas>
@@ -1246,17 +1427,21 @@
 
   function updateModeUI() {
     const is3d = !!state.in3DMode;
-    const isDraw = !is3d && state.currentSourceType === 'drawing';
-    const isColor = !is3d && !isDraw;
+    const isCollage = !is3d && !!state.inCollageMode;
+    const isDraw = !is3d && !isCollage && state.currentSourceType === 'drawing';
+    const isColor = !is3d && !isCollage && !isDraw;
 
-    document.getElementById('stage').style.display = is3d ? 'none' : 'block';
+    document.getElementById('stage').style.display = (is3d || isCollage) ? 'none' : 'block';
     document.getElementById('stage3d').style.display = is3d ? 'block' : 'none';
-    document.getElementById('panel2dControls').style.display = is3d ? 'none' : 'flex';
+    document.getElementById('stageCollage').style.display = isCollage ? 'flex' : 'none';
+    document.getElementById('panel2dControls').style.display = (is3d || isCollage) ? 'none' : 'flex';
     document.getElementById('panel3dControls').style.display = is3d ? 'flex' : 'none';
+    document.getElementById('panelCollageControls').style.display = isCollage ? 'flex' : 'none';
 
     document.getElementById('colorModeBtn').classList.toggle('btn-mode-active', isColor);
     document.getElementById('newDrawingBtn').classList.toggle('btn-mode-active', isDraw);
     document.getElementById('mode3dBtn').classList.toggle('btn-mode-active', is3d);
+    document.getElementById('modeCollageBtn').classList.toggle('btn-mode-active', isCollage);
 
     const inspoBtn = document.getElementById('inspoWheelBtn');
     if (inspoBtn) inspoBtn.style.display = isDraw ? 'flex' : 'none';
@@ -1268,16 +1453,28 @@
     } else if (!is3d && window.Chroma3D) {
       window.Chroma3D.exit();
     }
+    if (isCollage && window.ArtCollage) {
+      window.ArtCollage.render();
+    }
   }
 
   async function enter3DMode() {
-    if (!state.in3DMode && state.dirty) await saveCurrentToAlbum();
+    if (!state.in3DMode && !state.inCollageMode && state.dirty) await saveCurrentToAlbum();
+    state.inCollageMode = false;
     state.in3DMode = true;
+    updateModeUI();
+  }
+
+  async function enterCollageMode() {
+    if (!state.in3DMode && !state.inCollageMode && state.dirty) await saveCurrentToAlbum();
+    state.in3DMode = false;
+    state.inCollageMode = true;
     updateModeUI();
   }
 
   async function startBlankDrawing() {
     state.in3DMode = false;
+    state.inCollageMode = false;
     if (state.currentSourceType !== 'drawing') {
       savedColoringSnapshot = {
         docId: state.currentDocId,
@@ -1312,6 +1509,7 @@
 
   async function returnToColoring() {
     state.in3DMode = false;
+    state.inCollageMode = false;
     if (state.currentSourceType === 'drawing') {
       if (state.dirty) await saveCurrentToAlbum();
       if (savedColoringSnapshot) {
@@ -2154,9 +2352,57 @@
   if (save3dBtn) save3dBtn.onclick = () => save3DToAlbum();
   window.reset3dDocId = () => { state.current3dDocId = null; };
 
+  async function saveCollageToAlbum() {
+    if (!window.ArtCollage) return;
+    const snapUrl = window.ArtCollage.captureDataUrl();
+    if (!snapUrl) return;
+    const img = await new Promise((res) => {
+      const i = new Image();
+      i.onload = () => res(i);
+      i.src = snapUrl;
+    });
+    const thumb = document.createElement('canvas');
+    thumb.width = 360; thumb.height = 270;
+    const tCtx = thumb.getContext('2d');
+    tCtx.drawImage(img, 0, 0, 360, 270);
+
+    const blankLine = document.createElement('canvas');
+    blankLine.width = 4; blankLine.height = 4;
+
+    const collageData = window.ArtCollage.exportData();
+    const docId = state.currentCollageDocId || ('col_' + Date.now());
+    state.currentCollageDocId = docId;
+    const count = collageData && collageData.items ? collageData.items.length : 0;
+    const title = count ? `✨ My Poster (${count} ${count === 1 ? 'item' : 'items'})` : '✨ My Poster';
+
+    await dbPut({
+      id: docId,
+      title,
+      sourceType: 'collage',
+      completed: false,
+      updatedAt: Date.now(),
+      thumbData: thumb.toDataURL('image/png'),
+      colorData: snapUrl,
+      lineData: blankLine.toDataURL('image/png'),
+      collageData
+    });
+    document.getElementById('saveText').textContent = '✅ Poster Saved to Album';
+    refreshAlbumBadge();
+
+    const btn = document.getElementById('saveCollageAlbumBtn');
+    if (btn) {
+      btn.textContent = '✅ Saved to Album!';
+      setTimeout(() => { btn.textContent = '💾 Save Poster'; }, 1800);
+    }
+  }
+  const saveColBtn = document.getElementById('saveCollageAlbumBtn');
+  if (saveColBtn) saveColBtn.onclick = () => saveCollageToAlbum();
+  window.resetCollageDocId = () => { state.currentCollageDocId = null; };
+
   async function loadAlbumItem(item) {
     if (item.sourceType === '3d' && item.scene3dData && window.Chroma3D && window.Chroma3D.importScene) {
       state.current3dDocId = item.id;
+      state.inCollageMode = false;
       state.in3DMode = true;
       updateModeUI();
       window.Chroma3D.importScene(item.scene3dData);
@@ -2164,7 +2410,18 @@
       document.getElementById('saveText').textContent = 'Loaded 3D Build';
       return;
     }
+    if (item.sourceType === 'collage' && item.collageData && window.ArtCollage && window.ArtCollage.importData) {
+      state.currentCollageDocId = item.id;
+      state.in3DMode = false;
+      state.inCollageMode = true;
+      updateModeUI();
+      await window.ArtCollage.importData(item.collageData);
+      document.getElementById('albumModal').classList.remove('open');
+      document.getElementById('saveText').textContent = 'Loaded Poster';
+      return;
+    }
     state.in3DMode = false;
+    state.inCollageMode = false;
     const loadImg = (src) => new Promise((res) => {
       const i = new Image();
       i.onload = () => res(i);
@@ -2228,6 +2485,7 @@
     state.recentColors = [hex, ...state.recentColors.filter((c) => c.toLowerCase() !== hex.toLowerCase())].slice(0, 8);
     if (state.tool === 'eraser') setTool('marker');
     if (window.Chroma3D) window.Chroma3D.setColor(hex);
+    if (state.inCollageMode && window.ArtCollage) window.ArtCollage.setColor(hex);
     renderPalettes();
   }
 
@@ -2383,6 +2641,7 @@
   document.getElementById('colorModeBtn').onclick = () => returnToColoring();
   document.getElementById('newDrawingBtn').onclick = () => startBlankDrawing();
   document.getElementById('mode3dBtn').onclick = () => enter3DMode();
+  document.getElementById('modeCollageBtn').onclick = () => enterCollageMode();
   document.getElementById('blankPageBtn').onclick = () => {
     startBlankDrawing();
     document.getElementById('leftPanel').classList.remove('open');
@@ -2462,11 +2721,21 @@
   document.getElementById('zoomResetBtn').onclick = fitToStage;
 
   const photoInput = document.getElementById('photoInput');
-  document.getElementById('insertPhotoBtn').onclick = () => photoInput.click();
+  document.getElementById('insertPhotoBtn').onclick = () => {
+    if (state.inCollageMode) {
+      document.getElementById('collagePhotoInput').click();
+    } else {
+      photoInput.click();
+    }
+  };
   function handleImageFile(file) {
     if (!file || !file.type.startsWith('image/')) return;
     const reader = new FileReader();
     reader.onload = () => {
+      if (state.inCollageMode && window.ArtCollage) {
+        window.ArtCollage.addPhotoFromUrl(reader.result);
+        return;
+      }
       const img = new Image();
       img.onload = () => {
         state.uploadedImg = img;
@@ -2496,7 +2765,9 @@
 
   document.getElementById('exportBtn').onclick = () => {
     const a = document.createElement('a');
-    const name = state.in3DMode ? 'my-3d-creation' : (state.currentTitle || 'chromapage').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const name = state.in3DMode
+      ? 'my-3d-creation'
+      : (state.inCollageMode ? 'my-poster' : (state.currentTitle || 'art-studio').toLowerCase().replace(/[^a-z0-9]+/g, '-'));
     a.download = name + '.png';
     a.href = renderCompositeDataUrl();
     a.click();
@@ -2878,6 +3149,9 @@
     if (state.in3DMode && window.Chroma3D) {
       return window.Chroma3D.captureDataUrl();
     }
+    if (state.inCollageMode && window.ArtCollage) {
+      return window.ArtCollage.captureDataUrl();
+    }
     const out = document.createElement('canvas');
     out.width = W; out.height = H;
     const ctx = out.getContext('2d');
@@ -2891,6 +3165,13 @@
     if (state.in3DMode) {
       document.getElementById('donePreviewImg').src = renderCompositeDataUrl();
       document.getElementById('doneTitleInput').value = 'My 3D Creation';
+      document.getElementById('doneModal').classList.add('open');
+      return;
+    }
+    if (state.inCollageMode) {
+      await saveCollageToAlbum();
+      document.getElementById('donePreviewImg').src = renderCompositeDataUrl();
+      document.getElementById('doneTitleInput').value = 'My Poster';
       document.getElementById('doneModal').classList.add('open');
       return;
     }
@@ -3203,6 +3484,787 @@
     };
     reader.readAsDataURL(file);
   };
+
+  // ---------- Collage & Sticker Poster Studio Engine ----------
+  (function initCollageEngine() {
+    const cCanvas = document.getElementById('collageCanvas');
+    if (!cCanvas) return;
+    const ctx = cCanvas.getContext('2d');
+    const CW = 1200, CH = 900;
+
+    const STICKER_PACKS = {
+      magic: ['🦖','🦕','🦄','🐉','🧚','🪄','✨','🌈','👑','🏰','⚔️','🛡️'],
+      pets:  ['🐶','🐱','🐰','🦊','🐼','🦁','🐸','🦋','🐬','🐙','🐝','🐢'],
+      cool:  ['🚀','🛸','🚗','🚜','🏆','🎯','🎸','🎮','⚡','🔥','💥','💎'],
+      stars: ['❤️','💖','⭐','🌟','💫','🌸','🌺','🌻','🍀','🎀','🎉','🎈'],
+      food:  ['🍕','🍔','🍦','🍩','🧁','🍓','🍉','🍿','🍭','🍪','🌮','🎂']
+    };
+
+    const colState = {
+      bg: 'white',
+      customBg: '#fde68a',
+      border: 'none',
+      items: [],
+      selectedId: null,
+      stickerCat: 'magic',
+      dragging: false,
+      dragOffX: 0,
+      dragOffY: 0,
+      activePointerId: null
+    };
+
+    const getSelected = () => colState.items.find((it) => it.id === colState.selectedId) || null;
+
+    function getItemDims(it) {
+      if (it.type === 'sticker') {
+        const s = 140 * (it.scale || 1);
+        return { w: s, h: s };
+      }
+      if (it.type === 'text') {
+        const fs = Math.round(68 * (it.scale || 1));
+        ctx.save();
+        ctx.font = getFontCss(it.font, fs);
+        const tw = Math.max(120, ctx.measureText(it.text || 'Text').width + 44);
+        ctx.restore();
+        return { w: tw, h: fs * 1.38 };
+      }
+      if (it.type === 'photo') {
+        const sc = it.scale || 1;
+        return { w: (it.w || 320) * sc, h: (it.h || 240) * sc };
+      }
+      return { w: 120, h: 120 };
+    }
+
+    function getFontCss(fontKey, px) {
+      if (fontKey === 'comic')  return `900 ${px}px "Comic Sans MS", "Chalkboard SE", "Plus Jakarta Sans", cursive, sans-serif`;
+      if (fontKey === 'serif')  return `800 ${px}px "Fraunces", Georgia, serif`;
+      if (fontKey === 'script') return `italic 700 ${px}px "Brush Script MT", "Segoe Script", Georgia, cursive`;
+      if (fontKey === 'neon')   return `800 ${px}px "Plus Jakarta Sans", sans-serif`;
+      return `800 ${px}px "Plus Jakarta Sans", system-ui, sans-serif`;
+    }
+
+    function drawBackground() {
+      ctx.save();
+      const bg = colState.bg;
+      if (bg === 'white') {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, CW, CH);
+      } else if (bg === 'cream') {
+        ctx.fillStyle = '#fbf7ef';
+        ctx.fillRect(0, 0, CW, CH);
+      } else if (bg === 'sunset') {
+        const g = ctx.createLinearGradient(0, 0, CW, CH);
+        g.addColorStop(0, '#ff7e5f');
+        g.addColorStop(0.5, '#feb47b');
+        g.addColorStop(1, '#c084fc');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, CW, CH);
+      } else if (bg === 'galaxy') {
+        const g = ctx.createRadialGradient(CW * 0.5, CH * 0.45, 60, CW * 0.5, CH * 0.5, 760);
+        g.addColorStop(0, '#312e81');
+        g.addColorStop(0.55, '#1e1b4b');
+        g.addColorStop(1, '#090919');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, CW, CH);
+        // Deterministic twinkling starfield
+        for (let i = 0; i < 110; i++) {
+          const sx = ((i * 397 + 83) % CW);
+          const sy = ((i * 521 + 47) % CH);
+          const sr = (i % 5 === 0) ? 3.2 : ((i % 3 === 0) ? 2.1 : 1.3);
+          ctx.fillStyle = i % 7 === 0 ? '#fde047' : (i % 5 === 0 ? '#a5f3fc' : 'rgba(255,255,255,0.85)');
+          ctx.beginPath();
+          ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (bg === 'rainbow') {
+        const g = ctx.createLinearGradient(0, 0, CW, CH);
+        g.addColorStop(0, '#fda4af');
+        g.addColorStop(0.25, '#fde68a');
+        g.addColorStop(0.5, '#a7f3d0');
+        g.addColorStop(0.75, '#bae6fd');
+        g.addColorStop(1, '#e9d5ff');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, CW, CH);
+      } else if (bg === 'ocean') {
+        const g = ctx.createLinearGradient(0, 0, 0, CH);
+        g.addColorStop(0, '#38bdf8');
+        g.addColorStop(0.55, '#0284c7');
+        g.addColorStop(1, '#1e3a8a');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, CW, CH);
+      } else if (bg === 'dots') {
+        ctx.fillStyle = '#fff5f7';
+        ctx.fillRect(0, 0, CW, CH);
+        const dotCols = ['#f472b6', '#fbbf24', '#60a5fa', '#34d399', '#c084fc'];
+        let idx = 0;
+        for (let y = 32; y < CH; y += 64) {
+          for (let x = 32 + ((y / 64) % 2) * 32; x < CW; x += 64) {
+            ctx.fillStyle = dotCols[idx++ % dotCols.length];
+            ctx.globalAlpha = 0.28;
+            ctx.beginPath();
+            ctx.arc(x, y, 12, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.globalAlpha = 1;
+      } else if (bg === 'comic') {
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(0, 0, CW, CH);
+        ctx.translate(CW / 2, CH / 2);
+        const rays = 24;
+        for (let i = 0; i < rays; i++) {
+          if (i % 2 !== 0) continue;
+          const a0 = (i / rays) * Math.PI * 2;
+          const a1 = ((i + 1) / rays) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.arc(0, 0, 950, a0, a1);
+          ctx.closePath();
+          ctx.fillStyle = '#fb923c';
+          ctx.globalAlpha = 0.34;
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      } else if (bg === 'custom') {
+        ctx.fillStyle = colState.customBg || '#fde68a';
+        ctx.fillRect(0, 0, CW, CH);
+      }
+      ctx.restore();
+    }
+
+    function drawPosterBorder() {
+      const b = colState.border;
+      if (!b || b === 'none') return;
+      ctx.save();
+      if (b === 'white') {
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 42;
+        ctx.strokeRect(21, 21, CW - 42, CH - 42);
+        ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(42, 42, CW - 84, CH - 84);
+      } else if (b === 'gold') {
+        const g = ctx.createLinearGradient(0, 0, CW, CH);
+        g.addColorStop(0, '#fef08a');
+        g.addColorStop(0.5, '#d97706');
+        g.addColorStop(1, '#fde047');
+        ctx.strokeStyle = g;
+        ctx.lineWidth = 34;
+        ctx.strokeRect(17, 17, CW - 34, CH - 34);
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(36, 36, CW - 72, CH - 72);
+      } else if (b === 'comic') {
+        ctx.strokeStyle = '#111827';
+        ctx.lineWidth = 26;
+        ctx.strokeRect(13, 13, CW - 26, CH - 26);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 8;
+        ctx.strokeRect(26, 26, CW - 52, CH - 52);
+        ctx.strokeStyle = '#111827';
+        ctx.lineWidth = 5;
+        ctx.strokeRect(34, 34, CW - 68, CH - 68);
+      } else if (b === 'rainbow') {
+        const g = ctx.createLinearGradient(0, 0, CW, CH);
+        g.addColorStop(0, '#ef4444');
+        g.addColorStop(0.2, '#f97316');
+        g.addColorStop(0.4, '#facc15');
+        g.addColorStop(0.6, '#22c55e');
+        g.addColorStop(0.8, '#3b82f6');
+        g.addColorStop(1, '#a855f7');
+        ctx.strokeStyle = g;
+        ctx.lineWidth = 36;
+        ctx.strokeRect(18, 18, CW - 36, CH - 36);
+      }
+      ctx.restore();
+    }
+
+    function drawRoundRect(x, y, w, h, r) {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+
+    function drawItem(it) {
+      ctx.save();
+      ctx.translate(it.x, it.y);
+      ctx.rotate(((it.rot || 0) * Math.PI) / 180);
+
+      if (it.type === 'sticker') {
+        const fs = Math.round(126 * (it.scale || 1));
+        ctx.font = `${fs}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = 'rgba(0,0,0,0.22)';
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 5;
+        ctx.fillText(it.emoji, 0, 4);
+      } else if (it.type === 'text') {
+        const fs = Math.round(68 * (it.scale || 1));
+        const txt = it.text || 'Poster Text';
+        ctx.font = getFontCss(it.font, fs);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const tw = ctx.measureText(txt).width;
+
+        if (it.style === 'banner') {
+          ctx.save();
+          ctx.shadowColor = 'rgba(0,0,0,0.2)';
+          ctx.shadowBlur = 12;
+          ctx.shadowOffsetY = 5;
+          ctx.fillStyle = it.color || '#d95d39';
+          drawRoundRect(-tw / 2 - 28, -fs * 0.68, tw + 56, fs * 1.36, 20);
+          ctx.fill();
+          ctx.restore();
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(txt, 0, 2);
+        } else {
+          if (it.font === 'neon') {
+            ctx.shadowColor = it.color || '#38bdf8';
+            ctx.shadowBlur = 24;
+          } else if (it.style === 'shadow') {
+            ctx.shadowColor = 'rgba(0,0,0,0.42)';
+            ctx.shadowBlur = 10;
+            ctx.shadowOffsetX = 4;
+            ctx.shadowOffsetY = 6;
+          }
+          if (it.style === 'outline') {
+            ctx.lineJoin = 'round';
+            ctx.lineWidth = Math.max(6, fs * 0.16);
+            ctx.strokeStyle = '#ffffff';
+            ctx.strokeText(txt, 0, 2);
+          }
+          ctx.fillStyle = it.color || '#1e1b18';
+          ctx.fillText(txt, 0, 2);
+        }
+      } else if (it.type === 'photo' && it.img) {
+        const sc = it.scale || 1;
+        const pw = (it.w || 320) * sc;
+        const ph = (it.h || 240) * sc;
+        const frame = it.frame || 'polaroid';
+
+        ctx.shadowColor = 'rgba(0,0,0,0.24)';
+        ctx.shadowBlur = 18;
+        ctx.shadowOffsetY = 8;
+
+        if (frame === 'polaroid') {
+          const pad = Math.max(12, Math.min(26, pw * 0.055));
+          const bot = pad * 2.8;
+          ctx.fillStyle = '#ffffff';
+          drawRoundRect(-pw / 2 - pad, -ph / 2 - pad, pw + pad * 2, ph + pad + bot, 8);
+          ctx.fill();
+          ctx.shadowColor = 'transparent';
+          ctx.drawImage(it.img, -pw / 2, -ph / 2, pw, ph);
+          ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(-pw / 2, -ph / 2, pw, ph);
+        } else if (frame === 'circle') {
+          const rad = Math.min(pw, ph) / 2;
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(0, 0, rad + 8, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.shadowColor = 'transparent';
+          ctx.beginPath();
+          ctx.arc(0, 0, rad, 0, Math.PI * 2);
+          ctx.clip();
+          const sRatio = Math.max((rad * 2) / pw, (rad * 2) / ph);
+          ctx.drawImage(it.img, (-pw * sRatio) / 2, (-ph * sRatio) / 2, pw * sRatio, ph * sRatio);
+          ctx.restore();
+        } else if (frame === 'round') {
+          ctx.save();
+          drawRoundRect(-pw / 2 - 8, -ph / 2 - 8, pw + 16, ph + 16, 28);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.shadowColor = 'transparent';
+          drawRoundRect(-pw / 2, -ph / 2, pw, ph, 22);
+          ctx.clip();
+          ctx.drawImage(it.img, -pw / 2, -ph / 2, pw, ph);
+          ctx.restore();
+        } else if (frame === 'tape') {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(-pw / 2 - 8, -ph / 2 - 8, pw + 16, ph + 16);
+          ctx.shadowColor = 'transparent';
+          ctx.drawImage(it.img, -pw / 2, -ph / 2, pw, ph);
+          // Cute masking tape strips on top two corners
+          [[-pw / 2 + 8, -ph / 2 - 2, -0.55], [pw / 2 - 8, -ph / 2 - 2, 0.55]].forEach(([tx, ty, ang]) => {
+            ctx.save();
+            ctx.translate(tx, ty);
+            ctx.rotate(ang);
+            ctx.fillStyle = 'rgba(254, 240, 138, 0.78)';
+            ctx.fillRect(-38, -12, 76, 24);
+            ctx.strokeStyle = 'rgba(217, 119, 6, 0.25)';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(-38, -12, 76, 24);
+            ctx.restore();
+          });
+        } else {
+          ctx.drawImage(it.img, -pw / 2, -ph / 2, pw, ph);
+        }
+      }
+      ctx.restore();
+    }
+
+    function render(hideSelection = false) {
+      drawBackground();
+      for (let i = 0; i < colState.items.length; i++) {
+        drawItem(colState.items[i]);
+      }
+      drawPosterBorder();
+
+      if (!hideSelection) {
+        const sel = getSelected();
+        if (sel) {
+          const { w, h } = getItemDims(sel);
+          ctx.save();
+          ctx.translate(sel.x, sel.y);
+          ctx.rotate(((sel.rot || 0) * Math.PI) / 180);
+          ctx.strokeStyle = '#d95d39';
+          ctx.lineWidth = 4;
+          ctx.setLineDash([12, 8]);
+          ctx.strokeRect(-w / 2 - 10, -h / 2 - 10, w + 20, h + 20);
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#ffffff';
+          [[-w / 2 - 10, -h / 2 - 10], [w / 2 + 10, -h / 2 - 10], [-w / 2 - 10, h / 2 + 10], [w / 2 + 10, h / 2 + 10]].forEach(([cx, cy]) => {
+            ctx.beginPath();
+            ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          });
+          ctx.restore();
+        }
+      }
+    }
+
+    function syncSelectedUI() {
+      const sel = getSelected();
+      const box = document.getElementById('collageSelBox');
+      const pill = document.getElementById('collageSelPill');
+      if (!sel) {
+        if (box) box.style.display = 'none';
+        if (pill) pill.textContent = 'Tap stickers, text, or photos to add • Drag to move anywhere!';
+        return;
+      }
+      if (box) box.style.display = 'flex';
+      const titleEl = document.getElementById('collageSelTitle');
+      if (titleEl) {
+        titleEl.textContent = sel.type === 'sticker'
+          ? `⭐ Selected Sticker (${sel.emoji})`
+          : (sel.type === 'text' ? '🔤 Selected Poster Text' : '📷 Selected Photo');
+      }
+      if (pill) {
+        pill.textContent = sel.type === 'text'
+          ? 'Drag to move • Pick a color on the right to recolor text!'
+          : 'Drag to move • Use Size & Rotate on the left!';
+      }
+
+      const szPct = Math.round((sel.scale || 1) * 100);
+      document.getElementById('collageSizeSlider').value = szPct;
+      document.getElementById('collageSizeVal').textContent = `${szPct}%`;
+      const rot = Math.round(sel.rot || 0);
+      document.getElementById('collageRotSlider').value = rot;
+      document.getElementById('collageRotVal').textContent = `${rot}°`;
+
+      const textWrap = document.getElementById('collageTextEditWrap');
+      const photoWrap = document.getElementById('collagePhotoFrameWrap');
+      if (sel.type === 'text') {
+        textWrap.style.display = 'flex';
+        photoWrap.style.display = 'none';
+        document.getElementById('collageEditTextInput').value = sel.text || '';
+        document.querySelectorAll('#collageFontTabs [data-cfont]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.cfont === (sel.font || 'bold'));
+        });
+        document.querySelectorAll('#collageTextStyleTabs [data-ctstyle]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.ctstyle === (sel.style || 'outline'));
+        });
+      } else if (sel.type === 'photo') {
+        textWrap.style.display = 'none';
+        photoWrap.style.display = 'block';
+        document.querySelectorAll('#collagePhotoFrameTabs [data-pframe]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.pframe === (sel.frame || 'polaroid'));
+        });
+      } else {
+        textWrap.style.display = 'none';
+        photoWrap.style.display = 'none';
+      }
+    }
+
+    function selectItem(id) {
+      colState.selectedId = id;
+      syncSelectedUI();
+      render();
+    }
+
+    function addSticker(emoji) {
+      const id = 'st_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+      const jitterX = (Math.random() - 0.5) * 260;
+      const jitterY = (Math.random() - 0.5) * 200;
+      colState.items.push({
+        id, type: 'sticker', emoji,
+        x: CW / 2 + jitterX, y: CH / 2 + jitterY,
+        scale: 1, rot: Math.round((Math.random() - 0.5) * 20)
+      });
+      selectItem(id);
+    }
+
+    function addTextItem(textStr) {
+      const txt = (textStr || '').trim() || 'MY POSTER!';
+      const id = 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+      colState.items.push({
+        id, type: 'text', text: txt,
+        x: CW / 2, y: 180 + (colState.items.length % 4) * 50,
+        scale: 1.15, rot: 0,
+        color: state.color || '#d95d39',
+        font: 'bold', style: 'outline'
+      });
+      selectItem(id);
+    }
+
+    function addPhotoFromUrl(src) {
+      if (!src) return;
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 440;
+        const ratio = Math.min(maxSide / img.width, maxSide / img.height, 1);
+        const pw = Math.round(img.width * ratio);
+        const ph = Math.round(img.height * ratio);
+        const id = 'ph_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+        const jitter = (colState.items.length % 5 - 2) * 35;
+        colState.items.push({
+          id, type: 'photo', src, img, w: pw, h: ph,
+          x: CW / 2 + jitter, y: CH / 2 + jitter * 0.6,
+          scale: 1, rot: Math.round((Math.random() - 0.5) * 14),
+          frame: 'polaroid'
+        });
+        selectItem(id);
+      };
+      img.src = src;
+    }
+
+    // Pointer drag & hit-test on poster canvas
+    function clientToPoster(clientX, clientY) {
+      const r = cCanvas.getBoundingClientRect();
+      return {
+        x: ((clientX - r.left) / r.width) * CW,
+        y: ((clientY - r.top) / r.height) * CH
+      };
+    }
+
+    function hitTest(px, py) {
+      for (let i = colState.items.length - 1; i >= 0; i--) {
+        const it = colState.items[i];
+        const { w, h } = getItemDims(it);
+        const rad = -((it.rot || 0) * Math.PI) / 180;
+        const dx = px - it.x;
+        const dy = py - it.y;
+        const lx = dx * Math.cos(rad) - dy * Math.sin(rad);
+        const ly = dx * Math.sin(rad) + dy * Math.cos(rad);
+        if (Math.abs(lx) <= w / 2 + 18 && Math.abs(ly) <= h / 2 + 18) {
+          return it;
+        }
+      }
+      return null;
+    }
+
+    cCanvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      const pt = clientToPoster(e.clientX, e.clientY);
+      const hit = hitTest(pt.x, pt.y);
+      if (hit) {
+        selectItem(hit.id);
+        colState.dragging = true;
+        colState.activePointerId = e.pointerId;
+        colState.dragOffX = pt.x - hit.x;
+        colState.dragOffY = pt.y - hit.y;
+        try { cCanvas.setPointerCapture(e.pointerId); } catch {}
+      } else {
+        selectItem(null);
+      }
+    });
+
+    cCanvas.addEventListener('pointermove', (e) => {
+      if (!colState.dragging || e.pointerId !== colState.activePointerId) return;
+      const sel = getSelected();
+      if (!sel) return;
+      const pt = clientToPoster(e.clientX, e.clientY);
+      sel.x = Math.max(20, Math.min(CW - 20, pt.x - colState.dragOffX));
+      sel.y = Math.max(20, Math.min(CH - 20, pt.y - colState.dragOffY));
+      render();
+    });
+
+    function endDrag(e) {
+      if (e.pointerId === colState.activePointerId) {
+        colState.dragging = false;
+        colState.activePointerId = null;
+      }
+    }
+    cCanvas.addEventListener('pointerup', endDrag);
+    cCanvas.addEventListener('pointercancel', endDrag);
+
+    // Render Sticker Grid
+    function renderStickerGrid() {
+      const grid = document.getElementById('collageStickerGrid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      (STICKER_PACKS[colState.stickerCat] || STICKER_PACKS.magic).forEach((em) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'sticker-btn';
+        b.textContent = em;
+        b.onclick = () => {
+          addSticker(em);
+          document.getElementById('leftPanel').classList.remove('open');
+        };
+        grid.appendChild(b);
+      });
+    }
+    renderStickerGrid();
+
+    document.querySelectorAll('#collageStickerCatTabs [data-scat]').forEach((tab) => {
+      tab.onclick = () => {
+        colState.stickerCat = tab.dataset.scat;
+        document.querySelectorAll('#collageStickerCatTabs [data-scat]').forEach((t) => t.classList.toggle('active', t === tab));
+        renderStickerGrid();
+      };
+    });
+
+    // Wire Add Text
+    document.getElementById('collageAddTextBtn').onclick = () => {
+      const inp = document.getElementById('collageNewTextInput');
+      addTextItem(inp.value);
+      inp.value = '';
+      document.getElementById('leftPanel').classList.remove('open');
+    };
+    document.getElementById('collageNewTextInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('collageAddTextBtn').click();
+      }
+    });
+
+    // Wire Edit Text, Font, Text Style, Photo Frame
+    document.getElementById('collageEditTextInput').oninput = (e) => {
+      const sel = getSelected();
+      if (!sel || sel.type !== 'text') return;
+      sel.text = e.target.value;
+      render();
+    };
+    document.querySelectorAll('#collageFontTabs [data-cfont]').forEach((b) => {
+      b.onclick = () => {
+        const sel = getSelected();
+        if (!sel || sel.type !== 'text') return;
+        sel.font = b.dataset.cfont;
+        syncSelectedUI();
+        render();
+      };
+    });
+    document.querySelectorAll('#collageTextStyleTabs [data-ctstyle]').forEach((b) => {
+      b.onclick = () => {
+        const sel = getSelected();
+        if (!sel || sel.type !== 'text') return;
+        sel.style = b.dataset.ctstyle;
+        syncSelectedUI();
+        render();
+      };
+    });
+    document.querySelectorAll('#collagePhotoFrameTabs [data-pframe]').forEach((b) => {
+      b.onclick = () => {
+        const sel = getSelected();
+        if (!sel || sel.type !== 'photo') return;
+        sel.frame = b.dataset.pframe;
+        syncSelectedUI();
+        render();
+      };
+    });
+
+    // Wire Size, Rotate, Layering, Copy, Delete
+    document.getElementById('collageSizeSlider').oninput = (e) => {
+      const sel = getSelected();
+      if (!sel) return;
+      const pct = Number(e.target.value);
+      sel.scale = pct / 100;
+      document.getElementById('collageSizeVal').textContent = `${pct}%`;
+      render();
+    };
+    document.getElementById('collageRotSlider').oninput = (e) => {
+      const sel = getSelected();
+      if (!sel) return;
+      const deg = Number(e.target.value);
+      sel.rot = deg;
+      document.getElementById('collageRotVal').textContent = `${deg}°`;
+      render();
+    };
+    document.getElementById('collageFrontBtn').onclick = () => {
+      const idx = colState.items.findIndex((it) => it.id === colState.selectedId);
+      if (idx < 0 || idx === colState.items.length - 1) return;
+      const [item] = colState.items.splice(idx, 1);
+      colState.items.push(item);
+      render();
+    };
+    document.getElementById('collageBackBtn').onclick = () => {
+      const idx = colState.items.findIndex((it) => it.id === colState.selectedId);
+      if (idx <= 0) return;
+      const [item] = colState.items.splice(idx, 1);
+      colState.items.unshift(item);
+      render();
+    };
+    document.getElementById('collageCopyBtn').onclick = () => {
+      const sel = getSelected();
+      if (!sel) return;
+      const id = sel.type.slice(0, 2) + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+      const clone = { ...sel, id, x: Math.min(CW - 60, sel.x + 42), y: Math.min(CH - 60, sel.y + 42) };
+      colState.items.push(clone);
+      selectItem(id);
+    };
+    document.getElementById('collageDelBtn').onclick = () => {
+      if (!colState.selectedId) return;
+      colState.items = colState.items.filter((it) => it.id !== colState.selectedId);
+      selectItem(colState.items.length ? colState.items[colState.items.length - 1].id : null);
+    };
+
+    // Wire Poster Backgrounds & Borders
+    document.querySelectorAll('#collageBgTabs [data-cbg]').forEach((b) => {
+      b.onclick = () => {
+        colState.bg = b.dataset.cbg;
+        if (colState.bg === 'custom') colState.customBg = state.color || '#fde68a';
+        document.querySelectorAll('#collageBgTabs [data-cbg]').forEach((t) => t.classList.toggle('active', t === b));
+        render();
+      };
+    });
+    document.querySelectorAll('#collageBorderTabs [data-cborder]').forEach((b) => {
+      b.onclick = () => {
+        colState.border = b.dataset.cborder;
+        document.querySelectorAll('#collageBorderTabs [data-cborder]').forEach((t) => t.classList.toggle('active', t === b));
+        render();
+      };
+    });
+    document.getElementById('collageClearBtn').onclick = () => {
+      colState.items = [];
+      selectItem(null);
+      if (window.resetCollageDocId) window.resetCollageDocId();
+    };
+
+    // Wire Add Photos (Device + My Album)
+    document.getElementById('collageAddDevicePhotoBtn').onclick = () => {
+      document.getElementById('collagePhotoInput').click();
+    };
+    document.getElementById('collagePhotoInput').onchange = (e) => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file || !file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        addPhotoFromUrl(reader.result);
+        document.getElementById('leftPanel').classList.remove('open');
+      };
+      reader.readAsDataURL(file);
+    };
+
+    document.getElementById('collageAddAlbumPhotoBtn').onclick = async () => {
+      const grid = document.getElementById('collageAlbumGrid');
+      const all = (await dbGetAll()).filter((it) => !it.deletedAt).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      grid.innerHTML = '';
+      if (!all.length) {
+        grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:32px; color:var(--ink-muted);">No saved artwork in My Album yet! Color, draw, or build something in 3D first.</div>';
+      } else {
+        all.forEach((item) => {
+          const card = document.createElement('div');
+          card.className = 'gallery-card';
+          card.innerHTML = `<img src="${item.thumbData || item.colorData}" alt="${item.title || 'Artwork'}" style="width:100%; height:140px; object-fit:cover; display:block;" /><div class="gallery-title">${item.title || 'Untitled'}</div>`;
+          card.onclick = async () => {
+            document.getElementById('collageAlbumModal').classList.remove('open');
+            document.getElementById('leftPanel').classList.remove('open');
+            // Combine colorData + lineData into one crisp image if 2D, or use colorData directly
+            if (item.sourceType === '3d' || item.sourceType === 'collage' || !item.lineData) {
+              addPhotoFromUrl(item.colorData || item.thumbData);
+            } else {
+              const loadImg = (s) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.src = s; });
+              const [cImg, lImg] = await Promise.all([loadImg(item.colorData), loadImg(item.lineData)]);
+              const tmp = document.createElement('canvas');
+              tmp.width = W; tmp.height = H;
+              const tctx = tmp.getContext('2d');
+              tctx.drawImage(cImg, 0, 0, W, H);
+              tctx.drawImage(lImg, 0, 0, W, H);
+              addPhotoFromUrl(tmp.toDataURL('image/png'));
+            }
+          };
+          grid.appendChild(card);
+        });
+      }
+      document.getElementById('collageAlbumModal').classList.add('open');
+    };
+    document.getElementById('closeCollageAlbumBtn').onclick = () => {
+      document.getElementById('collageAlbumModal').classList.remove('open');
+    };
+
+    window.ArtCollage = {
+      render,
+      addPhotoFromUrl,
+      setColor(hex) {
+        const sel = getSelected();
+        if (sel && sel.type === 'text') {
+          sel.color = hex;
+          render();
+        } else if (colState.bg === 'custom' || !sel) {
+          colState.customBg = hex;
+          if (colState.bg === 'custom') render();
+        }
+      },
+      captureDataUrl() {
+        render(true);
+        const url = cCanvas.toDataURL('image/png');
+        render(false);
+        return url;
+      },
+      exportData() {
+        return {
+          bg: colState.bg,
+          customBg: colState.customBg,
+          border: colState.border,
+          items: colState.items.map((it) => {
+            const copy = { ...it };
+            delete copy.img;
+            return copy;
+          })
+        };
+      },
+      async importData(data) {
+        colState.bg = (data && data.bg) || 'white';
+        colState.customBg = (data && data.customBg) || '#fde68a';
+        colState.border = (data && data.border) || 'none';
+        document.querySelectorAll('#collageBgTabs [data-cbg]').forEach((t) => t.classList.toggle('active', t.dataset.cbg === colState.bg));
+        document.querySelectorAll('#collageBorderTabs [data-cborder]').forEach((t) => t.classList.toggle('active', t.dataset.cborder === colState.border));
+
+        const rawItems = (data && Array.isArray(data.items)) ? data.items : [];
+        const loaded = [];
+        for (const it of rawItems) {
+          if (it.type === 'photo' && it.src) {
+            const img = await new Promise((res) => {
+              const im = new Image();
+              im.onload = () => res(im);
+              im.onerror = () => res(null);
+              im.src = it.src;
+            });
+            if (img) loaded.push({ ...it, img });
+          } else {
+            loaded.push({ ...it });
+          }
+        }
+        colState.items = loaded;
+        selectItem(null);
+        render();
+      }
+    };
+
+    // Initial render
+    render();
+  })();
 
   // ---------- Init ----------
   renderPalettes();
