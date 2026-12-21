@@ -641,7 +641,7 @@
 
       <div class="control-box" id="equipWeapon3dBox" style="display:none; background:#fffbeb; border-color:#fcd34d;">
         <p class="sec-title" id="equipWeapon3dTitle" style="margin-bottom:4px; color:#92400e;">⚔️ Hold Weapon</p>
-        <div id="equipWeapon3dGrid" style="display:grid; grid-template-columns:repeat(4,1fr); gap:4px;">
+        <div id="equipWeapon3dGrid" style="display:grid; grid-template-columns:repeat(3,1fr); gap:4px;">
           <button class="pal-tab active" type="button" data-weapon3d="none" style="padding:5px 2px; font-size:11px;">None</button>
           <button class="pal-tab" type="button" data-weapon3d="sword" style="padding:5px 2px; font-size:11px;">⚔️ Sword</button>
           <button class="pal-tab" type="button" data-weapon3d="shield" style="padding:5px 2px; font-size:11px;">🛡️ Shield</button>
@@ -650,6 +650,7 @@
           <button class="pal-tab" type="button" data-weapon3d="axe" style="padding:5px 2px; font-size:11px;">🪓 Axe</button>
           <button class="pal-tab" type="button" data-weapon3d="trident" style="padding:5px 2px; font-size:11px;">🔱 Trident</button>
           <button class="pal-tab" type="button" data-weapon3d="machinegun" style="padding:5px 2px; font-size:11px;">🔫 M-Gun</button>
+          <button class="pal-tab" type="button" data-weapon3d="rocketlauncher" style="padding:5px 2px; font-size:11px;">🚀 Bazooka</button>
         </div>
       </div>
 
@@ -702,6 +703,7 @@
           <button class="tool-btn" data-shape3d="axe"><span class="tool-emoji">🪓</span>Battle Axe</button>
           <button class="tool-btn" data-shape3d="trident"><span class="tool-emoji">🔱</span>Trident</button>
           <button class="tool-btn" data-shape3d="machinegun"><span class="tool-emoji">🔫</span>Machine Gun</button>
+          <button class="tool-btn" data-shape3d="rocketlauncher"><span class="tool-emoji">🚀</span>Rocket Launcher</button>
         </div>
       </div>
 
@@ -3713,6 +3715,23 @@ function buildObject3D(type, colorHex, matKind) {
     g.add(part(new THREE.CylinderGeometry(0.115, 0.115, 0.06, 14), '#facc15', 0, 0.42, 0.68, Math.PI / 2, 0, 0));
     g.add(part(new THREE.CylinderGeometry(0.115, 0.115, 0.06, 14), '#facc15', 0, 0.42, 1.06, Math.PI / 2, 0, 0));
     g.add(part(new THREE.CylinderGeometry(0.11, 0.11, 0.08, 14), '#f97316', 0, 0.42, 1.22, Math.PI / 2, 0, 0));
+  } else if (type === 'rocketlauncher') {
+    label = 'Rocket Launcher';
+    // Main launch tube + flared rear exhaust + yellow muzzle collar
+    g.add(part(new THREE.CylinderGeometry(0.16, 0.16, 1.44, 18), '#3f6212', 0, 0.44, 0.06, Math.PI / 2, 0, 0, true));
+    g.add(part(new THREE.CylinderGeometry(0.16, 0.24, 0.24, 18), '#334155', 0, 0.44, -0.76, Math.PI / 2, 0, 0)); // rear exhaust
+    g.add(part(new THREE.CylinderGeometry(0.21, 0.17, 0.14, 18), '#facc15', 0, 0.44, 0.82, Math.PI / 2, 0, 0)); // front collar
+    g.add(part(new THREE.CylinderGeometry(0.175, 0.175, 0.07, 18), '#facc15', 0, 0.44, -0.35, Math.PI / 2, 0, 0)); // stripe
+    // Cartoon red & white rocket nose cone loaded in the front!
+    g.add(part(new THREE.CylinderGeometry(0.135, 0.135, 0.16, 16), '#f8fafc', 0, 0.44, 0.94, Math.PI / 2, 0, 0));
+    g.add(part(new THREE.ConeGeometry(0.14, 0.4, 16), '#ef4444', 0, 0.44, 1.22, Math.PI / 2, 0, 0));
+    // Top scope with glowing cyan lens
+    g.add(part(new THREE.BoxGeometry(0.06, 0.1, 0.08), '#1e293b', 0, 0.62, 0.14));
+    g.add(part(new THREE.CylinderGeometry(0.055, 0.055, 0.36, 12), '#1e293b', 0, 0.7, 0.14, Math.PI / 2, 0, 0));
+    g.add(part(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 12), '#38bdf8', 0, 0.7, 0.32, Math.PI / 2, 0, 0));
+    // Bottom grip + front support handle
+    g.add(part(new THREE.BoxGeometry(0.1, 0.28, 0.12), '#1e293b', 0, 0.2, 0.08, 0.22, 0, 0));
+    g.add(part(new THREE.BoxGeometry(0.08, 0.22, 0.09), '#334155', 0, 0.22, 0.46, -0.15, 0, 0));
   }
 
   g.userData = { type, label, colorHex, matKind };
@@ -3892,8 +3911,9 @@ const WEAPON_GRIPS = {
   wand:       [0, -0.24, 0],
   bow:        [0, -0.66, -0.46],
   axe:        [0, -0.44, 0],
-  trident:    [0, -0.52, 0],
-  machinegun: [0, -0.22, 0.16],
+  trident:        [0, -0.52, 0],
+  machinegun:     [0, -0.22, 0.16],
+  rocketlauncher: [0, -0.22, -0.08],
 };
 
 const WEAPON_MOUNTS = {
@@ -3950,7 +3970,7 @@ function equipWeaponOnObject(target, weaponType) {
   const isShield = weaponType === 'shield';
   const sideToLift = isShield ? 'left' : 'right';
   const handPos = isShield ? mountSpec.shieldPos : mountSpec.pos;
-  const handRot = isShield ? mountSpec.shieldRot : (weaponType === 'machinegun' || weaponType === 'bow' ? [0, 0, 0] : mountSpec.rot);
+  const handRot = isShield ? mountSpec.shieldRot : (weaponType === 'machinegun' || weaponType === 'rocketlauncher' || weaponType === 'bow' ? [0, 0, 0] : mountSpec.rot);
 
   const holderGroup = new THREE.Group();
 
@@ -4043,7 +4063,7 @@ function selectShape(obj) {
   updateHelper();
 }
 
-const WEAPON_TYPES_3D = new Set(['sword', 'shield', 'wand', 'bow', 'axe', 'trident', 'machinegun']);
+const WEAPON_TYPES_3D = new Set(['sword', 'shield', 'wand', 'bow', 'axe', 'trident', 'machinegun', 'rocketlauncher']);
 
 function addShape(type, posOverride = null) {
   init3D();
