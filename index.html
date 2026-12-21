@@ -969,7 +969,7 @@
 
       <!-- Stickers -->
       <div>
-        <p class="sec-title">⭐ Stickers <span id="collageStickerCount" style="font-weight:600; opacity:0.7; font-size:10px;">(238)</span></p>
+        <p class="sec-title">⭐ Stickers <span id="collageStickerCount" style="font-weight:600; opacity:0.7; font-size:10px;">(199)</span></p>
         <input type="text" class="collage-text-input" id="collageStickerSearch" placeholder="🔍 Search stickers (dino, cat, car...)" style="margin-bottom:6px; padding:6px 8px; font-size:12px;" />
         <div id="collageStickerCatTabs" style="display:grid; grid-template-columns:repeat(3,1fr); gap:4px; margin-bottom:6px;">
           <button class="pal-tab active" type="button" data-scat="custom" style="padding:5px 2px; font-size:10.5px;">⭐ Custom</button>
@@ -981,7 +981,6 @@
           <button class="pal-tab" type="button" data-scat="sparkles" style="padding:5px 2px; font-size:10.5px;">✨ Glow</button>
           <button class="pal-tab" type="button" data-scat="party" style="padding:5px 2px; font-size:10.5px;">🎉 Party</button>
           <button class="pal-tab" type="button" data-scat="nature_sports" style="padding:5px 2px; font-size:10.5px;">🌿 Nature</button>
-          <button class="pal-tab" type="button" data-scat="classic" style="padding:5px 2px; font-size:10.5px; grid-column:span 3;">🎨 Classic Vinyl Pack (45)</button>
         </div>
         <div class="sticker-grid" id="collageStickerGrid" style="max-height:285px; overflow-y:auto; padding-right:2px;"></div>
       </div>
@@ -3740,10 +3739,14 @@
     // Mark classic SVG stickers so they appear in the Classic Vinyl Pack tab & remain 100% backwards-compatible
     Object.values(STICKER_LIB).forEach((d) => { d.classic = true; });
 
-    // 12 Custom High-Detail Pro Die-Cut Vinyl Stickers
-    const CUSTOM_PRO_STICKERS = [["pro_trex", "Cool T-Rex", "stickers/trex.png"], ["pro_unicorn", "Magic Unicorn", "stickers/unicorn.png"], ["pro_tank", "Battle Tank", "stickers/tank.png"], ["pro_robo_dino", "Robo T-Rex", "stickers/robo_dino.png"], ["pro_dragon", "Fire Dragon", "stickers/dragon.png"], ["pro_astro_cat", "Astro Cat", "stickers/astro_cat.png"], ["pro_puppy", "Golden Pup", "stickers/puppy.png"], ["pro_racecar", "Turbo Racer", "stickers/racecar.png"], ["pro_rocket", "Space Rocket", "stickers/rocket.png"], ["pro_castle", "Rainbow Castle", "stickers/castle.png"], ["pro_pizza", "Cool Pizza", "stickers/pizza.png"], ["pro_icecream", "Rainbow Cone", "stickers/icecream.png"]];
+    // Custom Glossy 3D Die-Cut Vinyl Stickers + Bonus 3D Pack
+    const CUSTOM_PRO_STICKERS = [["pro_trex", "Cool T-Rex", "stickers/trex.png?v=3d"], ["pro_tank", "Battle Tank", "stickers/tank.png?v=3d"], ["pro_dragon", "Fire Dragon", "stickers/dragon.png?v=3d"]];
     CUSTOM_PRO_STICKERS.forEach(([id, name, src]) => {
       STICKER_LIB[id] = { name, cat: 'custom', src, isPro: true };
+    });
+    const BONUS_CUSTOM_3D = [["Pirate Flag","assets/Pirate flag/3D/pirate_flag_3d.png"],["Volcano","assets/Volcano/3D/volcano_3d.png"],["Telescope","assets/Telescope/3D/telescope_3d.png"],["Satellite","assets/Satellite/3D/satellite_3d.png"],["Boomerang","assets/Boomerang/3D/boomerang_3d.png"],["Yo-Yo","assets/Yo-yo/3D/yo-yo_3d.png"],["Drum","assets/Drum/3D/drum_3d.png"],["Saxophone","assets/Saxophone/3D/saxophone_3d.png"],["Golden Key","assets/Key/3D/key_3d.png"],["Gold Bag","assets/Money bag/3D/money_bag_3d.png"],["Mammoth","assets/Mammoth/3D/mammoth_3d.png"],["Sloth","assets/Sloth/3D/sloth_3d.png"],["Raccoon","assets/Raccoon/3D/raccoon_3d.png"],["Otter","assets/Otter/3D/otter_3d.png"],["Hedgehog","assets/Hedgehog/3D/hedgehog_3d.png"]];
+    BONUS_CUSTOM_3D.forEach(([name, path], idx) => {
+      STICKER_LIB['f3d_custom_' + idx] = { name, cat: 'custom', src: 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/' + encodeURI(path), is3d: true };
     });
 
     // 181 Glossy 3D Stickers (Microsoft Fluent 3D Emoji, MIT License) with auto die-cut white vinyl border
@@ -4354,15 +4357,15 @@
       if (!grid) return;
       grid.innerHTML = '';
       const q = (colState.stickerQuery || '').trim().toLowerCase();
-      const entries = Object.entries(STICKER_LIB).filter(([key, def]) => {
+      const allActive = Object.entries(STICKER_LIB).filter(([, def]) => !def.classic);
+      const entries = allActive.filter(([key, def]) => {
         if (q) {
           return def.name.toLowerCase().includes(q) || (def.cat && def.cat.toLowerCase().includes(q));
         }
-        if (colState.stickerCat === 'classic') return !!def.classic;
-        return !def.classic && def.cat === colState.stickerCat;
+        return def.cat === colState.stickerCat;
       });
       const countEl = document.getElementById('collageStickerCount');
-      if (countEl) countEl.textContent = q ? `(${entries.length} found)` : `(${Object.keys(STICKER_LIB).length})`;
+      if (countEl) countEl.textContent = q ? `(${entries.length} found)` : `(${allActive.length})`;
       if (entries.length === 0) {
         grid.innerHTML = '<div style="grid-column:span 3; text-align:center; padding:18px 8px; color:var(--ink-muted); font-size:12px;">No stickers match that search!</div>';
         return;
