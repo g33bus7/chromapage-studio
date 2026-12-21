@@ -636,6 +636,7 @@
 
     <!-- 3D Builder Left Controls -->
     <div id="panel3dControls" style="display:none; flex-direction:column; gap:14px;">
+      <button class="btn btn-done" id="save3dAlbumBtn" type="button" style="width:100%; justify-content:center; font-size:14px; min-height:44px;" title="Save your 3D creation to My Album">💾 Save</button>
       <button class="btn btn-primary" id="buildFromAlbum3dBtn" style="width:100%; justify-content:center; font-size:13.5px; min-height:42px;" title="Turn any picture from My Album into 3D shapes and models">📚 Build From My Album</button>
       <button class="btn" id="ideas3dBtn" type="button" style="width:100%; justify-content:center; font-size:13.5px; min-height:42px; background:#e0f2fe; border-color:#38bdf8; color:#0369a1;" title="Get a 3D building idea with a hologram outline guide">💡 Ideas</button>
 
@@ -2080,7 +2081,69 @@
     document.getElementById('albumCount').textContent = activeCount;
   }
 
+  async function save3DToAlbum() {
+    if (!window.Chroma3D) return;
+    const snapUrl = window.Chroma3D.captureDataUrl();
+    if (!snapUrl) return;
+    const img = await new Promise((res) => {
+      const i = new Image();
+      i.onload = () => res(i);
+      i.src = snapUrl;
+    });
+    const thumb = document.createElement('canvas');
+    thumb.width = 360; thumb.height = 270;
+    const tCtx = thumb.getContext('2d');
+    tCtx.fillStyle = '#eef3f9';
+    tCtx.fillRect(0, 0, 360, 270);
+    const scale = Math.max(360 / img.width, 270 / img.height);
+    const dw = img.width * scale, dh = img.height * scale;
+    tCtx.drawImage(img, (360 - dw) / 2, (270 - dh) / 2, dw, dh);
+
+    const blankLine = document.createElement('canvas');
+    blankLine.width = 4; blankLine.height = 4;
+
+    const scene3dData = window.Chroma3D.exportScene ? window.Chroma3D.exportScene() : null;
+    const docId = state.current3dDocId || ('3d_' + Date.now());
+    state.current3dDocId = docId;
+    const count = scene3dData && scene3dData.items ? scene3dData.items.length : 0;
+    const title = count ? `🧊 3D World (${count} ${count === 1 ? 'item' : 'items'})` : '🧊 3D Creation';
+
+    await dbPut({
+      id: docId,
+      title,
+      sourceType: '3d',
+      completed: false,
+      updatedAt: Date.now(),
+      thumbData: thumb.toDataURL('image/png'),
+      colorData: snapUrl,
+      lineData: blankLine.toDataURL('image/png'),
+      scene3dData
+    });
+    document.getElementById('saveText').textContent = '✅ 3D Saved to Album';
+    refreshAlbumBadge();
+
+    const btn = document.getElementById('save3dAlbumBtn');
+    if (btn) {
+      btn.textContent = '✅ Saved to Album!';
+      setTimeout(() => { btn.textContent = '💾 Save'; }, 1800);
+    }
+  }
+
+  const save3dBtn = document.getElementById('save3dAlbumBtn');
+  if (save3dBtn) save3dBtn.onclick = () => save3DToAlbum();
+  window.reset3dDocId = () => { state.current3dDocId = null; };
+
   async function loadAlbumItem(item) {
+    if (item.sourceType === '3d' && item.scene3dData && window.Chroma3D && window.Chroma3D.importScene) {
+      state.current3dDocId = item.id;
+      state.in3DMode = true;
+      updateModeUI();
+      window.Chroma3D.importScene(item.scene3dData);
+      document.getElementById('albumModal').classList.remove('open');
+      document.getElementById('saveText').textContent = 'Loaded 3D Build';
+      return;
+    }
+    state.in3DMode = false;
     const loadImg = (src) => new Promise((res) => {
       const i = new Image();
       i.onload = () => res(i);
@@ -4455,7 +4518,10 @@ function clearAll3DShapes() {
   shapes = [];
   selectShape(null);
 }
-document.getElementById('clear3dBtn').onclick = clearAll3DShapes;
+document.getElementById('clear3dBtn').onclick = () => {
+  clearAll3DShapes();
+  if (window.reset3dDocId) window.reset3dDocId();
+};
 document.getElementById('resetCam3dBtn').onclick = () => {
   if (!controls) return;
   camera.position.set(6.5, 5.5, 7.5);
@@ -4740,6 +4806,62 @@ window.Chroma3D = {
     if (holoGroup) holoGroup.visible = holoWasVis;
     renderer.render(scene, camera);
     return dataUrl;
+  },
+  exportScene() {
+    const items = [];
+    for (let i = 0; i < shapes.length; i++) {
+      const s = shapes[i];
+      if (!s || !s.userData || !s.userData.type) continue;
+      const d = s.userData;
+      // Skip non-reconstructible raw photo-relief meshes gracefully, save all shapes & models
+      if (d.type === 'sculpture' || d.type === 'relief') continue;
+      const drvW = d.tankDriverGroup && d.tankDriverGroup.userData ? (d.tankDriverGroup.userData.heldWeapon || 'none') : 'none';
+      items.push({
+        type: d.type,
+        colorHex: d.colorHex || '#e76f51',
+        matKind: d.matKind || 'matte',
+        pos: [s.position.x, s.position.y, s.position.z],
+        rot: [s.rotation.x, s.rotation.y, s.rotation.z],
+        scale: [s.scale.x, s.scale.y, s.scale.z],
+        heldWeapon: d.heldWeapon || 'none',
+        tankDriverType: d.tankDriverType || 'none',
+        tankDriverWeapon: drvW
+      });
+    }
+    return {
+      items,
+      camPos: camera ? [camera.position.x, camera.position.y, camera.position.z] : null,
+      camTarget: controls ? [controls.target.x, controls.target.y, controls.target.z] : null
+    };
+  },
+  importScene(data) {
+    init3D();
+    clearAll3DShapes();
+    if (!data || !Array.isArray(data.items)) return;
+    let lastObj = null;
+    for (let i = 0; i < data.items.length; i++) {
+      const it = data.items[i];
+      if (!it || !it.type) continue;
+      const { obj } = buildObject3D(it.type, it.colorHex || '#e76f51', it.matKind || 'matte');
+      if (it.pos) obj.position.set(it.pos[0], it.pos[1], it.pos[2]);
+      if (it.rot) obj.rotation.set(it.rot[0], it.rot[1], it.rot[2]);
+      if (it.scale) obj.scale.set(it.scale[0], it.scale[1], it.scale[2]);
+      if (it.heldWeapon && it.heldWeapon !== 'none') {
+        equipWeaponOnObject(obj, it.heldWeapon);
+      }
+      if (it.type === 'tank' && it.tankDriverType && it.tankDriverType !== 'none') {
+        setTankDriver(obj, it.tankDriverType);
+        if (it.tankDriverWeapon && it.tankDriverWeapon !== 'none' && obj.userData.tankDriverGroup) {
+          equipWeaponOnObject(obj.userData.tankDriverGroup, it.tankDriverWeapon);
+        }
+      }
+      scene.add(obj);
+      shapes.push(obj);
+      lastObj = obj;
+    }
+    if (data.camPos && camera) camera.position.set(data.camPos[0], data.camPos[1], data.camPos[2]);
+    if (data.camTarget && controls) controls.target.set(data.camTarget[0], data.camTarget[1], data.camTarget[2]);
+    selectShape(lastObj);
   }
 };
 
