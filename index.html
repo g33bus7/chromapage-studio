@@ -636,6 +636,64 @@
 
     <!-- 3D Builder Left Controls -->
     <div id="panel3dControls" style="display:none; flex-direction:column; gap:14px;">
+      <div class="control-box" id="transform3dBox">
+        <p class="sec-title" style="margin-bottom:2px;">Move Selected Shape</p>
+        <div class="nudge-grid">
+          <button class="nudge-btn" id="nudgeUpY" title="Move Up">⬆️ Up</button>
+          <button class="nudge-btn" id="nudgeBack" title="Move Back">▲ Back</button>
+          <button class="nudge-btn" id="nudgeDownY" title="Move Down">⬇️ Down</button>
+          <button class="nudge-btn" id="nudgeLeft" title="Move Left">◀ Left</button>
+          <button class="nudge-btn" id="nudgeFwd" title="Move Forward">▼ Fwd</button>
+          <button class="nudge-btn" id="nudgeRight" title="Move Right">▶ Right</button>
+        </div>
+        <button class="btn" id="del3dTopBtn" type="button" style="width:100%; justify-content:center; color:#b33a22; border-color:#e8b4a8; background:#fff6f4;">🗑️ Delete Selected Shape</button>
+        <div class="slider-row">
+          <div class="slider-head"><span>Move Distance</span><span id="moveDist3dVal">0.50</span></div>
+          <input type="range" id="moveDist3d" min="0.05" max="5" step="0.05" value="0.5" />
+          <div id="moveDist3dPresets" style="display:grid; grid-template-columns:repeat(4,1fr); gap:4px; margin-top:4px;">
+            <button class="pal-tab" type="button" data-movedist="0.1" style="padding:4px 0; font-size:11px;">Tiny</button>
+            <button class="pal-tab active" type="button" data-movedist="0.5" style="padding:4px 0; font-size:11px;">0.5</button>
+            <button class="pal-tab" type="button" data-movedist="1" style="padding:4px 0; font-size:11px;">1.0</button>
+            <button class="pal-tab" type="button" data-movedist="2.5" style="padding:4px 0; font-size:11px;">Far</button>
+          </div>
+        </div>
+        <label class="toggle-row">
+          <span>Snap to Grid</span>
+          <input type="checkbox" id="snap3dGrid" checked />
+        </label>
+        <div class="slider-row">
+          <div class="slider-head"><span>Overall Size</span><span id="sAll3dVal">1.00</span></div>
+          <input type="range" id="sAll3d" min="0.05" max="25" step="0.05" value="1" />
+          <div id="size3dPresets" style="display:grid; grid-template-columns:repeat(5,1fr); gap:4px; margin-top:4px;">
+            <button class="pal-tab" type="button" data-size3d="0.25" style="padding:4px 0; font-size:11px;">Tiny</button>
+            <button class="pal-tab" type="button" data-size3d="1" style="padding:4px 0; font-size:11px;">1×</button>
+            <button class="pal-tab" type="button" data-size3d="5" style="padding:4px 0; font-size:11px;">5×</button>
+            <button class="pal-tab" type="button" data-size3d="12" style="padding:4px 0; font-size:11px;">12×</button>
+            <button class="pal-tab" type="button" data-size3d="25" style="padding:4px 0; font-size:11px;">Mega</button>
+          </div>
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Width (X)</span><span id="sx3dVal">1.00</span></div>
+          <input type="range" id="sx3d" min="0.05" max="25" step="0.05" value="1" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Height (Y)</span><span id="sy3dVal">1.00</span></div>
+          <input type="range" id="sy3d" min="0.05" max="25" step="0.05" value="1" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Depth (Z)</span><span id="sz3dVal">1.00</span></div>
+          <input type="range" id="sz3d" min="0.05" max="25" step="0.05" value="1" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Turn / Rotate</span><span id="ry3dVal">0°</span></div>
+          <input type="range" id="ry3d" min="0" max="360" step="15" value="0" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Tilt (X)</span><span id="rx3dVal">0°</span></div>
+          <input type="range" id="rx3d" min="0" max="360" step="15" value="0" />
+        </div>
+      </div>
+
       <button class="btn btn-done" id="save3dAlbumBtn" type="button" style="width:100%; justify-content:center; font-size:14px; min-height:44px;" title="Save your 3D creation to My Album">💾 Save</button>
       <button class="btn btn-primary" id="buildFromAlbum3dBtn" style="width:100%; justify-content:center; font-size:13.5px; min-height:42px;" title="Turn any picture from My Album into 3D shapes and models">📚 Build From My Album</button>
       <button class="btn" id="ideas3dBtn" type="button" style="width:100%; justify-content:center; font-size:13.5px; min-height:42px; background:#e0f2fe; border-color:#38bdf8; color:#0369a1;" title="Get a 3D building idea with a hologram outline guide">💡 Ideas</button>
@@ -728,64 +786,6 @@
           <button class="tool-btn" data-shape3d="trident"><span class="tool-emoji">🔱</span>Trident</button>
           <button class="tool-btn" data-shape3d="machinegun"><span class="tool-emoji">🔫</span>Machine Gun</button>
           <button class="tool-btn" data-shape3d="rocketlauncher"><span class="tool-emoji">🚀</span>Rocket Launcher</button>
-        </div>
-      </div>
-
-      <div class="control-box" id="transform3dBox">
-        <p class="sec-title" style="margin-bottom:2px;">Move Selected Shape</p>
-        <div class="nudge-grid">
-          <button class="nudge-btn" id="nudgeUpY" title="Move Up">⬆️ Up</button>
-          <button class="nudge-btn" id="nudgeBack" title="Move Back">▲ Back</button>
-          <button class="nudge-btn" id="nudgeDownY" title="Move Down">⬇️ Down</button>
-          <button class="nudge-btn" id="nudgeLeft" title="Move Left">◀ Left</button>
-          <button class="nudge-btn" id="nudgeFwd" title="Move Forward">▼ Fwd</button>
-          <button class="nudge-btn" id="nudgeRight" title="Move Right">▶ Right</button>
-        </div>
-        <button class="btn" id="del3dTopBtn" type="button" style="width:100%; justify-content:center; color:#b33a22; border-color:#e8b4a8; background:#fff6f4;">🗑️ Delete Selected Shape</button>
-        <div class="slider-row">
-          <div class="slider-head"><span>Move Distance</span><span id="moveDist3dVal">0.50</span></div>
-          <input type="range" id="moveDist3d" min="0.05" max="5" step="0.05" value="0.5" />
-          <div id="moveDist3dPresets" style="display:grid; grid-template-columns:repeat(4,1fr); gap:4px; margin-top:4px;">
-            <button class="pal-tab" type="button" data-movedist="0.1" style="padding:4px 0; font-size:11px;">Tiny</button>
-            <button class="pal-tab active" type="button" data-movedist="0.5" style="padding:4px 0; font-size:11px;">0.5</button>
-            <button class="pal-tab" type="button" data-movedist="1" style="padding:4px 0; font-size:11px;">1.0</button>
-            <button class="pal-tab" type="button" data-movedist="2.5" style="padding:4px 0; font-size:11px;">Far</button>
-          </div>
-        </div>
-        <label class="toggle-row">
-          <span>Snap to Grid</span>
-          <input type="checkbox" id="snap3dGrid" checked />
-        </label>
-        <div class="slider-row">
-          <div class="slider-head"><span>Overall Size</span><span id="sAll3dVal">1.00</span></div>
-          <input type="range" id="sAll3d" min="0.05" max="25" step="0.05" value="1" />
-          <div id="size3dPresets" style="display:grid; grid-template-columns:repeat(5,1fr); gap:4px; margin-top:4px;">
-            <button class="pal-tab" type="button" data-size3d="0.25" style="padding:4px 0; font-size:11px;">Tiny</button>
-            <button class="pal-tab" type="button" data-size3d="1" style="padding:4px 0; font-size:11px;">1×</button>
-            <button class="pal-tab" type="button" data-size3d="5" style="padding:4px 0; font-size:11px;">5×</button>
-            <button class="pal-tab" type="button" data-size3d="12" style="padding:4px 0; font-size:11px;">12×</button>
-            <button class="pal-tab" type="button" data-size3d="25" style="padding:4px 0; font-size:11px;">Mega</button>
-          </div>
-        </div>
-        <div class="slider-row">
-          <div class="slider-head"><span>Width (X)</span><span id="sx3dVal">1.00</span></div>
-          <input type="range" id="sx3d" min="0.05" max="25" step="0.05" value="1" />
-        </div>
-        <div class="slider-row">
-          <div class="slider-head"><span>Height (Y)</span><span id="sy3dVal">1.00</span></div>
-          <input type="range" id="sy3d" min="0.05" max="25" step="0.05" value="1" />
-        </div>
-        <div class="slider-row">
-          <div class="slider-head"><span>Depth (Z)</span><span id="sz3dVal">1.00</span></div>
-          <input type="range" id="sz3d" min="0.05" max="25" step="0.05" value="1" />
-        </div>
-        <div class="slider-row">
-          <div class="slider-head"><span>Turn / Rotate</span><span id="ry3dVal">0°</span></div>
-          <input type="range" id="ry3d" min="0" max="360" step="15" value="0" />
-        </div>
-        <div class="slider-row">
-          <div class="slider-head"><span>Tilt (X)</span><span id="rx3dVal">0°</span></div>
-          <input type="range" id="rx3d" min="0" max="360" step="15" value="0" />
         </div>
       </div>
 
