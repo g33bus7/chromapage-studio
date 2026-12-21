@@ -579,6 +579,9 @@
     object-fit: contain;
     pointer-events: none;
   }
+  .sticker-btn.is-3d img {
+    filter: drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff) drop-shadow(0 2px 3px rgba(15,23,42,0.22));
+  }
   .sticker-btn span {
     font-size: 9.5px;
     font-weight: 700;
@@ -966,15 +969,21 @@
 
       <!-- Stickers -->
       <div>
-        <p class="sec-title">⭐ Stickers</p>
+        <p class="sec-title">⭐ Stickers <span id="collageStickerCount" style="font-weight:600; opacity:0.7; font-size:10px;">(238)</span></p>
+        <input type="text" class="collage-text-input" id="collageStickerSearch" placeholder="🔍 Search stickers (dino, cat, car...)" style="margin-bottom:6px; padding:6px 8px; font-size:12px;" />
         <div id="collageStickerCatTabs" style="display:grid; grid-template-columns:repeat(3,1fr); gap:4px; margin-bottom:6px;">
-          <button class="pal-tab active" type="button" data-scat="magic" style="padding:5px 2px; font-size:10.5px;">🦖 Magic</button>
-          <button class="pal-tab" type="button" data-scat="pets" style="padding:5px 2px; font-size:10.5px;">🐾 Pets</button>
-          <button class="pal-tab" type="button" data-scat="cool" style="padding:5px 2px; font-size:10.5px;">🚀 Cool</button>
-          <button class="pal-tab" type="button" data-scat="stars" style="padding:5px 2px; font-size:10.5px;">❤️ Stars</button>
-          <button class="pal-tab" type="button" data-scat="food" style="padding:5px 2px; font-size:10.5px; grid-column:span 2;">🍕 Food &amp; Party</button>
+          <button class="pal-tab active" type="button" data-scat="custom" style="padding:5px 2px; font-size:10.5px;">⭐ Custom</button>
+          <button class="pal-tab" type="button" data-scat="dinos_magic" style="padding:5px 2px; font-size:10.5px;">🦖 Magic</button>
+          <button class="pal-tab" type="button" data-scat="animals" style="padding:5px 2px; font-size:10.5px;">🐾 Pets</button>
+          <button class="pal-tab" type="button" data-scat="cool" style="padding:5px 2px; font-size:10.5px;">🔥 Cool</button>
+          <button class="pal-tab" type="button" data-scat="vehicles" style="padding:5px 2px; font-size:10.5px;">🚀 Rides</button>
+          <button class="pal-tab" type="button" data-scat="food" style="padding:5px 2px; font-size:10.5px;">🍕 Food</button>
+          <button class="pal-tab" type="button" data-scat="sparkles" style="padding:5px 2px; font-size:10.5px;">✨ Glow</button>
+          <button class="pal-tab" type="button" data-scat="party" style="padding:5px 2px; font-size:10.5px;">🎉 Party</button>
+          <button class="pal-tab" type="button" data-scat="nature_sports" style="padding:5px 2px; font-size:10.5px;">🌿 Nature</button>
+          <button class="pal-tab" type="button" data-scat="classic" style="padding:5px 2px; font-size:10.5px; grid-column:span 3;">🎨 Classic Vinyl Pack (45)</button>
         </div>
-        <div class="sticker-grid" id="collageStickerGrid"></div>
+        <div class="sticker-grid" id="collageStickerGrid" style="max-height:285px; overflow-y:auto; padding-right:2px;"></div>
       </div>
 
       <!-- Poster Background & Frame -->
@@ -3728,20 +3737,93 @@
       }
     };
 
+    // Mark classic SVG stickers so they appear in the Classic Vinyl Pack tab & remain 100% backwards-compatible
+    Object.values(STICKER_LIB).forEach((d) => { d.classic = true; });
+
+    // 12 Custom High-Detail Pro Die-Cut Vinyl Stickers
+    const CUSTOM_PRO_STICKERS = [["pro_trex", "Cool T-Rex", "stickers/trex.png"], ["pro_unicorn", "Magic Unicorn", "stickers/unicorn.png"], ["pro_tank", "Battle Tank", "stickers/tank.png"], ["pro_robo_dino", "Robo T-Rex", "stickers/robo_dino.png"], ["pro_dragon", "Fire Dragon", "stickers/dragon.png"], ["pro_astro_cat", "Astro Cat", "stickers/astro_cat.png"], ["pro_puppy", "Golden Pup", "stickers/puppy.png"], ["pro_racecar", "Turbo Racer", "stickers/racecar.png"], ["pro_rocket", "Space Rocket", "stickers/rocket.png"], ["pro_castle", "Rainbow Castle", "stickers/castle.png"], ["pro_pizza", "Cool Pizza", "stickers/pizza.png"], ["pro_icecream", "Rainbow Cone", "stickers/icecream.png"]];
+    CUSTOM_PRO_STICKERS.forEach(([id, name, src]) => {
+      STICKER_LIB[id] = { name, cat: 'custom', src, isPro: true };
+    });
+
+    // 181 Glossy 3D Stickers (Microsoft Fluent 3D Emoji, MIT License) with auto die-cut white vinyl border
+    const FLUENT_3D_BASE = 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/';
+    const FLUENT_3D_PACKS = {"dinos_magic":[["T-Rex","assets/T-rex/3D/t-rex_3d.png"],["Long-Neck","assets/Sauropod/3D/sauropod_3d.png"],["Unicorn","assets/Unicorn/3D/unicorn_3d.png"],["Dragon","assets/Dragon/3D/dragon_3d.png"],["Dragon Head","assets/Dragon face/3D/dragon_face_3d.png"],["Castle","assets/Castle/3D/castle_3d.png"],["Crown","assets/Crown/3D/crown_3d.png"],["Crystal Ball","assets/Crystal ball/3D/crystal_ball_3d.png"],["Magic Wand","assets/Magic wand/3D/magic_wand_3d.png"],["Sparkles","assets/Sparkles/3D/sparkles_3d.png"],["Diamond","assets/Gem stone/3D/gem_stone_3d.png"],["Ghost","assets/Ghost/3D/ghost_3d.png"],["Alien","assets/Alien/3D/alien_3d.png"],["Space Invader","assets/Alien monster/3D/alien_monster_3d.png"],["Robot","assets/Robot/3D/robot_3d.png"],["Trident","assets/Trident emblem/3D/trident_emblem_3d.png"],["Swords","assets/Crossed swords/3D/crossed_swords_3d.png"],["Shield","assets/Shield/3D/shield_3d.png"],["Bow & Arrow","assets/Bow and arrow/3D/bow_and_arrow_3d.png"],["Dagger","assets/Dagger/3D/dagger_3d.png"]],"animals":[["Puppy","assets/Dog face/3D/dog_face_3d.png"],["Kitty","assets/Cat face/3D/cat_face_3d.png"],["Lion","assets/Lion/3D/lion_3d.png"],["Tiger","assets/Tiger face/3D/tiger_face_3d.png"],["Fox","assets/Fox/3D/fox_3d.png"],["Panda","assets/Panda/3D/panda_3d.png"],["Koala","assets/Koala/3D/koala_3d.png"],["Bear","assets/Bear/3D/bear_3d.png"],["Polar Bear","assets/Polar bear/3D/polar_bear_3d.png"],["Bunny","assets/Rabbit face/3D/rabbit_face_3d.png"],["Hamster","assets/Hamster/3D/hamster_3d.png"],["Frog","assets/Frog/3D/frog_3d.png"],["Monkey","assets/Monkey face/3D/monkey_face_3d.png"],["Wolf","assets/Wolf/3D/wolf_3d.png"],["Penguin","assets/Penguin/3D/penguin_3d.png"],["Owl","assets/Owl/3D/owl_3d.png"],["Butterfly","assets/Butterfly/3D/butterfly_3d.png"],["Ladybug","assets/Lady beetle/3D/lady_beetle_3d.png"],["Bee","assets/Honeybee/3D/honeybee_3d.png"],["Dolphin","assets/Dolphin/3D/dolphin_3d.png"],["Shark","assets/Shark/3D/shark_3d.png"],["Octopus","assets/Octopus/3D/octopus_3d.png"],["Whale","assets/Spouting whale/3D/spouting_whale_3d.png"],["Turtle","assets/Turtle/3D/turtle_3d.png"],["Flamingo","assets/Flamingo/3D/flamingo_3d.png"],["Peacock","assets/Peacock/3D/peacock_3d.png"],["Parrot","assets/Parrot/3D/parrot_3d.png"],["Paw Prints","assets/Paw prints/3D/paw_prints_3d.png"]],"cool":[["Fire","assets/Fire/3D/fire_3d.png"],["Lightning","assets/High voltage/3D/high_voltage_3d.png"],["Boom!","assets/Collision/3D/collision_3d.png"],["100!","assets/Hundred points/3D/hundred_points_3d.png"],["Shades","assets/Sunglasses/3D/sunglasses_3d.png"],["Cool Face","assets/Smiling face with sunglasses/3D/smiling_face_with_sunglasses_3d.png"],["Star Eyes","assets/Star-struck/3D/star-struck_3d.png"],["Party Face","assets/Partying face/3D/partying_face_3d.png"],["Mind Blown","assets/Exploding head/3D/exploding_head_3d.png"],["Controller","assets/Video game/3D/video_game_3d.png"],["Joystick","assets/Joystick/3D/joystick_3d.png"],["Headphones","assets/Headphone/3D/headphone_3d.png"],["Guitar","assets/Guitar/3D/guitar_3d.png"],["Music Notes","assets/Musical notes/3D/musical_notes_3d.png"],["Mic","assets/Microphone/3D/microphone_3d.png"],["Camera","assets/Camera with flash/3D/camera_with_flash_3d.png"],["Movie","assets/Clapper board/3D/clapper_board_3d.png"],["Trophy","assets/Trophy/3D/trophy_3d.png"],["1st Medal","assets/1st place medal/3D/1st_place_medal_3d.png"],["Skateboard","assets/Skateboard/3D/skateboard_3d.png"],["Roller Skate","assets/Roller skate/3D/roller_skate_3d.png"],["Magnet","assets/Magnet/3D/magnet_3d.png"],["Idea Bulb","assets/Light bulb/3D/light_bulb_3d.png"],["Bomb","assets/Bomb/3D/bomb_3d.png"]],"vehicles":[["Rocket","assets/Rocket/3D/rocket_3d.png"],["UFO","assets/Flying saucer/3D/flying_saucer_3d.png"],["Race Car","assets/Racing car/3D/racing_car_3d.png"],["SUV","assets/Sport utility vehicle/3D/sport_utility_vehicle_3d.png"],["Police Car","assets/Police car/3D/police_car_3d.png"],["Fire Truck","assets/Fire engine/3D/fire_engine_3d.png"],["Truck","assets/Pickup truck/3D/pickup_truck_3d.png"],["Tractor","assets/Tractor/3D/tractor_3d.png"],["Motorcycle","assets/Motorcycle/3D/motorcycle_3d.png"],["Bike","assets/Bicycle/3D/bicycle_3d.png"],["Airplane","assets/Airplane/3D/airplane_3d.png"],["Helicopter","assets/Helicopter/3D/helicopter_3d.png"],["Sailboat","assets/Sailboat/3D/sailboat_3d.png"],["Speedboat","assets/Speedboat/3D/speedboat_3d.png"],["Train","assets/Locomotive/3D/locomotive_3d.png"],["Coaster","assets/Roller coaster/3D/roller_coaster_3d.png"],["Ferris Wheel","assets/Ferris wheel/3D/ferris_wheel_3d.png"],["Parachute","assets/Parachute/3D/parachute_3d.png"]],"food":[["Pizza","assets/Pizza/3D/pizza_3d.png"],["Burger","assets/Hamburger/3D/hamburger_3d.png"],["Fries","assets/French fries/3D/french_fries_3d.png"],["Hot Dog","assets/Hot dog/3D/hot_dog_3d.png"],["Taco","assets/Taco/3D/taco_3d.png"],["Burrito","assets/Burrito/3D/burrito_3d.png"],["Sushi","assets/Sushi/3D/sushi_3d.png"],["Popcorn","assets/Popcorn/3D/popcorn_3d.png"],["Ice Cream","assets/Soft ice cream/3D/soft_ice_cream_3d.png"],["Shaved Ice","assets/Shaved ice/3D/shaved_ice_3d.png"],["Donut","assets/Doughnut/3D/doughnut_3d.png"],["Cookie","assets/Cookie/3D/cookie_3d.png"],["Cupcake","assets/Cupcake/3D/cupcake_3d.png"],["Cake","assets/Birthday cake/3D/birthday_cake_3d.png"],["Cake Slice","assets/Shortcake/3D/shortcake_3d.png"],["Chocolate","assets/Chocolate bar/3D/chocolate_bar_3d.png"],["Lollipop","assets/Lollipop/3D/lollipop_3d.png"],["Candy","assets/Candy/3D/candy_3d.png"],["Boba Tea","assets/Bubble tea/3D/bubble_tea_3d.png"],["Strawberry","assets/Strawberry/3D/strawberry_3d.png"],["Watermelon","assets/Watermelon/3D/watermelon_3d.png"],["Cherries","assets/Cherries/3D/cherries_3d.png"],["Peach","assets/Peach/3D/peach_3d.png"],["Avocado","assets/Avocado/3D/avocado_3d.png"]],"sparkles":[["Glow Star","assets/Glowing star/3D/glowing_star_3d.png"],["Shooting Star","assets/Shooting star/3D/shooting_star_3d.png"],["Rainbow","assets/Rainbow/3D/rainbow_3d.png"],["Sun","assets/Sun/3D/sun_3d.png"],["Moon","assets/Crescent moon/3D/crescent_moon_3d.png"],["Moon Face","assets/Full moon face/3D/full_moon_face_3d.png"],["Saturn","assets/Ringed planet/3D/ringed_planet_3d.png"],["Galaxy","assets/Milky way/3D/milky_way_3d.png"],["Comet","assets/Comet/3D/comet_3d.png"],["Snowflake","assets/Snowflake/3D/snowflake_3d.png"],["Storm","assets/Cloud with lightning and rain/3D/cloud_with_lightning_and_rain_3d.png"],["Tornado","assets/Tornado/3D/tornado_3d.png"],["Red Heart","assets/Red heart/3D/red_heart_3d.png"],["Sparkle Heart","assets/Sparkling heart/3D/sparkling_heart_3d.png"],["Pink Heart","assets/Growing heart/3D/growing_heart_3d.png"],["Gift Heart","assets/Heart with ribbon/3D/heart_with_ribbon_3d.png"],["Fire Heart","assets/Heart on fire/3D/heart_on_fire_3d.png"],["Two Hearts","assets/Two hearts/3D/two_hearts_3d.png"],["Spin Hearts","assets/Revolving hearts/3D/revolving_hearts_3d.png"],["Soft Heart","assets/Pink heart/3D/pink_heart_3d.png"],["Blue Heart","assets/Light blue heart/3D/light_blue_heart_3d.png"],["Purple Heart","assets/Purple heart/3D/purple_heart_3d.png"],["Kiss","assets/Kiss mark/3D/kiss_mark_3d.png"],["Star Swirl","assets/Dizzy/3D/dizzy_3d.png"]],"party":[["Balloon","assets/Balloon/3D/balloon_3d.png"],["Popper","assets/Party popper/3D/party_popper_3d.png"],["Confetti","assets/Confetti ball/3D/confetti_ball_3d.png"],["Gift","assets/Wrapped gift/3D/wrapped_gift_3d.png"],["Ribbon","assets/Ribbon/3D/ribbon_3d.png"],["Fireworks","assets/Fireworks/3D/fireworks_3d.png"],["Sparkler","assets/Sparkler/3D/sparkler_3d.png"],["Disco Ball","assets/Mirror ball/3D/mirror_ball_3d.png"],["Pinata","assets/Pi\u00f1ata/3D/pi\u00f1ata_3d.png"],["Teddy Bear","assets/Teddy bear/3D/teddy_bear_3d.png"],["Kite","assets/Kite/3D/kite_3d.png"],["Paint Palette","assets/Artist palette/3D/artist_palette_3d.png"],["Crayon","assets/Crayon/3D/crayon_3d.png"],["Brush","assets/Paintbrush/3D/paintbrush_3d.png"],["Art Frame","assets/Framed picture/3D/framed_picture_3d.png"],["Tickets","assets/Admission tickets/3D/admission_tickets_3d.png"],["Circus","assets/Circus tent/3D/circus_tent_3d.png"],["Carousel","assets/Carousel horse/3D/carousel_horse_3d.png"],["Pumpkin","assets/Jack-o-lantern/3D/jack-o-lantern_3d.png"],["Xmas Tree","assets/Christmas tree/3D/christmas_tree_3d.png"],["Snowman","assets/Snowman/3D/snowman_3d.png"]],"nature_sports":[["Rose","assets/Rose/3D/rose_3d.png"],["Sunflower","assets/Sunflower/3D/sunflower_3d.png"],["Tulip","assets/Tulip/3D/tulip_3d.png"],["Blossom","assets/Cherry blossom/3D/cherry_blossom_3d.png"],["Hibiscus","assets/Hibiscus/3D/hibiscus_3d.png"],["Bouquet","assets/Bouquet/3D/bouquet_3d.png"],["Clover","assets/Four leaf clover/3D/four_leaf_clover_3d.png"],["Cactus","assets/Cactus/3D/cactus_3d.png"],["Palm Tree","assets/Palm tree/3D/palm_tree_3d.png"],["Mushroom","assets/Mushroom/3D/mushroom_3d.png"],["Maple Leaf","assets/Maple leaf/3D/maple_leaf_3d.png"],["Leaf","assets/Herb/3D/herb_3d.png"],["Soccer","assets/Soccer ball/3D/soccer_ball_3d.png"],["Basketball","assets/Basketball/3D/basketball_3d.png"],["Football","assets/American football/3D/american_football_3d.png"],["Baseball","assets/Baseball/3D/baseball_3d.png"],["Tennis","assets/Tennis/3D/tennis_3d.png"],["Volleyball","assets/Volleyball/3D/volleyball_3d.png"],["Bowling","assets/Bowling/3D/bowling_3d.png"],["Boxing","assets/Boxing glove/3D/boxing_glove_3d.png"],["Ice Skate","assets/Ice skate/3D/ice_skate_3d.png"],["Skis","assets/Skis/3D/skis_3d.png"]]};
+    Object.entries(FLUENT_3D_PACKS).forEach(([cat, list]) => {
+      list.forEach(([name, path], idx) => {
+        const id = 'f3d_' + cat + '_' + idx;
+        STICKER_LIB[id] = { name, cat, src: FLUENT_3D_BASE + encodeURI(path), is3d: true };
+      });
+    });
+
     const stickerUrlCache = {};
     const stickerImgCache = {};
+    const stickerCanvasCache = {};
+
+    function buildDieCutCanvas(im) {
+      const S = 320, pad = 26, bw = 11;
+      const inner = S - pad * 2;
+      const aspect = im.naturalWidth / Math.max(1, im.naturalHeight);
+      const dw = aspect >= 1 ? inner : inner * aspect;
+      const dh = aspect >= 1 ? inner / aspect : inner;
+      const dx = (S - dw) / 2, dy = (S - dh) / 2;
+
+      // Build white silhouette of the 3D sticker
+      const sil = document.createElement('canvas');
+      sil.width = S; sil.height = S;
+      const sctx = sil.getContext('2d');
+      sctx.drawImage(im, dx, dy, dw, dh);
+      sctx.globalCompositeOperation = 'source-in';
+      sctx.fillStyle = '#ffffff';
+      sctx.fillRect(0, 0, S, S);
+
+      // Stamp white silhouette in a crisp ring + soft drop shadow
+      const out = document.createElement('canvas');
+      out.width = S; out.height = S;
+      const octx = out.getContext('2d');
+      octx.save();
+      octx.shadowColor = 'rgba(15, 23, 42, 0.28)';
+      octx.shadowBlur = 10;
+      octx.shadowOffsetY = 5;
+      const steps = 16;
+      for (let i = 0; i < steps; i++) {
+        const ang = (i / steps) * Math.PI * 2;
+        octx.drawImage(sil, Math.cos(ang) * bw, Math.sin(ang) * bw);
+      }
+      octx.restore();
+      for (let i = 0; i < steps; i++) {
+        const ang = (i / steps) * Math.PI * 2;
+        octx.drawImage(sil, Math.cos(ang) * (bw * 0.65), Math.sin(ang) * (bw * 0.65));
+      }
+      octx.drawImage(im, dx, dy, dw, dh);
+      return out;
+    }
+
     function getStickerUrl(key) {
-      if (!stickerUrlCache[key] && STICKER_LIB[key]) {
-        stickerUrlCache[key] = makeDieCutSvg(STICKER_LIB[key].svg);
+      const def = STICKER_LIB[key];
+      if (!def) return '';
+      if (def.src) return def.src;
+      if (!stickerUrlCache[key]) {
+        stickerUrlCache[key] = makeDieCutSvg(def.svg);
       }
       return stickerUrlCache[key] || '';
     }
+
     function getStickerImg(key) {
+      const def = STICKER_LIB[key];
+      if (!def) return null;
+      if (def.is3d && stickerCanvasCache[key]) return stickerCanvasCache[key];
       if (stickerImgCache[key]) return stickerImgCache[key];
       const url = getStickerUrl(key);
       if (!url) return null;
       const im = new Image();
-      im.onload = () => render();
+      if (def.is3d) im.crossOrigin = 'anonymous';
+      im.onload = () => {
+        if (def.is3d) {
+          try { stickerCanvasCache[key] = buildDieCutCanvas(im); } catch (_) {}
+        }
+        render();
+      };
       im.src = url;
       stickerImgCache[key] = im;
       return im;
@@ -3753,7 +3835,8 @@
       border: 'none',
       items: [],
       selectedId: null,
-      stickerCat: 'magic',
+      stickerCat: 'custom',
+      stickerQuery: '',
       dragging: false,
       dragOffX: 0,
       dragOffY: 0,
@@ -3945,8 +4028,9 @@
       if (it.type === 'sticker') {
         if (it.stickerKey && STICKER_LIB[it.stickerKey]) {
           const im = getStickerImg(it.stickerKey);
-          const sz = 188 * (it.scale || 1);
-          if (im && im.complete && im.naturalWidth > 0) {
+          const sz = 196 * (it.scale || 1);
+          const ready = im && (im instanceof HTMLCanvasElement ? im.width > 0 : (im.complete && im.naturalWidth > 0));
+          if (ready) {
             ctx.drawImage(im, -sz / 2, -sz / 2, sz, sz);
           }
         } else if (it.emoji) {
@@ -4264,19 +4348,32 @@
     cCanvas.addEventListener('pointerup', endDrag);
     cCanvas.addEventListener('pointercancel', endDrag);
 
-    // Render Sticker Grid (Actual Illustrated Die-Cut Stickers!)
+    // Render Sticker Grid (Custom Pro Packs + 181 Glossy 3D Stickers + Classic Vinyl Pack + Live Search!)
     function renderStickerGrid() {
       const grid = document.getElementById('collageStickerGrid');
       if (!grid) return;
       grid.innerHTML = '';
-      Object.entries(STICKER_LIB).forEach(([key, def]) => {
-        if (def.cat !== colState.stickerCat) return;
+      const q = (colState.stickerQuery || '').trim().toLowerCase();
+      const entries = Object.entries(STICKER_LIB).filter(([key, def]) => {
+        if (q) {
+          return def.name.toLowerCase().includes(q) || (def.cat && def.cat.toLowerCase().includes(q));
+        }
+        if (colState.stickerCat === 'classic') return !!def.classic;
+        return !def.classic && def.cat === colState.stickerCat;
+      });
+      const countEl = document.getElementById('collageStickerCount');
+      if (countEl) countEl.textContent = q ? `(${entries.length} found)` : `(${Object.keys(STICKER_LIB).length})`;
+      if (entries.length === 0) {
+        grid.innerHTML = '<div style="grid-column:span 3; text-align:center; padding:18px 8px; color:var(--ink-muted); font-size:12px;">No stickers match that search!</div>';
+        return;
+      }
+      entries.slice(0, 80).forEach(([key, def]) => {
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = 'sticker-btn';
+        b.className = 'sticker-btn' + (def.is3d ? ' is-3d' : '');
         b.title = def.name;
         const url = getStickerUrl(key);
-        b.innerHTML = `<img src="${url}" alt="${def.name}" /><span>${def.name}</span>`;
+        b.innerHTML = `<img src="${url}" alt="${def.name}" loading="lazy" /><span>${def.name}</span>`;
         b.onclick = () => {
           addSticker(key);
           document.getElementById('leftPanel').classList.remove('open');
@@ -4286,9 +4383,19 @@
     }
     renderStickerGrid();
 
+    const stickerSearchInp = document.getElementById('collageStickerSearch');
+    if (stickerSearchInp) {
+      stickerSearchInp.addEventListener('input', () => {
+        colState.stickerQuery = stickerSearchInp.value;
+        renderStickerGrid();
+      });
+    }
+
     document.querySelectorAll('#collageStickerCatTabs [data-scat]').forEach((tab) => {
       tab.onclick = () => {
         colState.stickerCat = tab.dataset.scat;
+        colState.stickerQuery = '';
+        if (stickerSearchInp) stickerSearchInp.value = '';
         document.querySelectorAll('#collageStickerCatTabs [data-scat]').forEach((t) => t.classList.toggle('active', t === tab));
         renderStickerGrid();
       };
