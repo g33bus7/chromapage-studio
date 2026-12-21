@@ -652,8 +652,16 @@
           <button class="tool-btn" data-shape3d="wedge"><span class="tool-emoji">⛰️</span>Ramp</button>
           <button class="tool-btn" data-shape3d="capsule"><span class="tool-emoji">💊</span>Capsule</button>
           <button class="tool-btn" data-shape3d="gem"><span class="tool-emoji">💎</span>Gem</button>
-          <!-- Animals -->
+          <!-- Dinosaurs & Unicorns -->
           <button class="tool-btn" data-shape3d="trex"><span class="tool-emoji">🦖</span>T-Rex</button>
+          <button class="tool-btn" data-shape3d="bronto"><span class="tool-emoji">🦕</span>Long-Neck</button>
+          <button class="tool-btn" data-shape3d="stego"><span class="tool-emoji">🦖</span>Stegosaurus</button>
+          <button class="tool-btn" data-shape3d="tricera"><span class="tool-emoji">🦕</span>Triceratops</button>
+          <button class="tool-btn" data-shape3d="ptero"><span class="tool-emoji">🦅</span>Pterodactyl</button>
+          <button class="tool-btn" data-shape3d="unicorn"><span class="tool-emoji">🦄</span>Unicorn</button>
+          <button class="tool-btn" data-shape3d="pegacorn"><span class="tool-emoji">🪽</span>Winged Uni</button>
+          <button class="tool-btn" data-shape3d="baby_unicorn"><span class="tool-emoji">✨</span>Baby Uni</button>
+          <!-- Animals -->
           <button class="tool-btn" data-shape3d="dog"><span class="tool-emoji">🐶</span>Dog</button>
           <button class="tool-btn" data-shape3d="cat"><span class="tool-emoji">🐱</span>Cat</button>
           <button class="tool-btn" data-shape3d="fish"><span class="tool-emoji">🐟</span>Fish</button>
@@ -3162,6 +3170,175 @@ function buildObject3D(type, colorHex, matKind) {
     g.add(part(new THREE.ConeGeometry(0.35, 1.35, 6), c, 0, 0.92, -1.05, -Math.PI / 2.2, 0, 0, true)); // tail
     g.add(part(new THREE.SphereGeometry(0.08, 12, 10), '#111111', -0.32, 1.88, 0.88)); // eyes
     g.add(part(new THREE.SphereGeometry(0.08, 12, 10), '#111111', 0.32, 1.88, 0.88));
+  } else if (type === 'bronto') {
+    label = 'Long-Neck';
+    const c = colorHex;
+    // Sturdy body + 4 pillar legs
+    const body = part(new THREE.SphereGeometry(0.68, 20, 16), c, 0, 0.96, 0, 0, 0, 0, true);
+    body.scale.set(0.82, 0.78, 1.35);
+    g.add(body);
+    [[-0.34, 0.44], [0.34, 0.44], [-0.34, -0.46], [0.34, -0.46]].forEach(([x, z]) => {
+      g.add(part(new THREE.CylinderGeometry(0.16, 0.19, 0.82, 14), c, x, 0.41, z, 0, 0, 0, true));
+    });
+    // Tall graceful neck + head
+    g.add(part(new THREE.CylinderGeometry(0.16, 0.28, 1.75, 14), c, 0, 1.9, 0.84, 0.26, 0, 0, true));
+    const head = part(new THREE.SphereGeometry(0.24, 16, 12), c, 0, 2.74, 1.12, 0, 0, 0, true);
+    head.scale.set(0.85, 0.8, 1.3);
+    g.add(head);
+    g.add(part(new THREE.SphereGeometry(0.048, 10, 8), '#111111', -0.17, 2.79, 1.24));
+    g.add(part(new THREE.SphereGeometry(0.048, 10, 8), '#111111', 0.17, 2.79, 1.24));
+    // Long sweeping tail
+    g.add(part(new THREE.ConeGeometry(0.28, 1.65, 10), c, 0, 0.82, -1.45, -Math.PI / 2.15, 0, 0, true));
+  } else if (type === 'stego') {
+    label = 'Stegosaurus';
+    const c = colorHex;
+    // Arched body + 4 legs
+    const body = part(new THREE.SphereGeometry(0.66, 20, 16), c, 0, 0.84, 0, 0, 0, 0, true);
+    body.scale.set(0.82, 0.84, 1.38);
+    g.add(body);
+    [[-0.34, 0.44], [0.34, 0.44], [-0.34, -0.46], [0.34, -0.46]].forEach(([x, z]) => {
+      g.add(part(new THREE.CylinderGeometry(0.15, 0.18, 0.64, 12), c, x, 0.32, z, 0, 0, 0, true));
+    });
+    // Low neck & small head
+    g.add(part(new THREE.CylinderGeometry(0.14, 0.22, 0.52, 12), c, 0, 0.82, 0.92, 1.15, 0, 0, true));
+    g.add(part(new THREE.BoxGeometry(0.26, 0.24, 0.4), c, 0, 0.74, 1.24, 0, 0, 0, true));
+    g.add(part(new THREE.SphereGeometry(0.042, 10, 8), '#111111', -0.14, 0.8, 1.32));
+    g.add(part(new THREE.SphereGeometry(0.042, 10, 8), '#111111', 0.14, 0.8, 1.32));
+    // Double row of iconic diamond back plates
+    const platePositions = [
+      [-0.14, 1.28, 0.52, 0.22], [0.14, 1.32, 0.32, 0.26],
+      [-0.14, 1.42, 0.08, 0.32], [0.14, 1.42, -0.16, 0.32],
+      [-0.14, 1.32, -0.42, 0.26], [0.14, 1.2, -0.66, 0.22]
+    ];
+    platePositions.forEach(([x, y, z, sz]) => {
+      const plate = part(new THREE.ConeGeometry(sz * 0.75, sz * 1.45, 4), '#f4a261', x, y, z, 0, Math.PI / 4, 0);
+      plate.scale.set(0.35, 1, 1);
+      g.add(plate);
+    });
+    // Tail + 4 thagomizer spikes
+    g.add(part(new THREE.ConeGeometry(0.26, 1.25, 8), c, 0, 0.76, -1.28, -Math.PI / 2.1, 0, 0, true));
+    [[-0.14, -1.48, 0.55], [0.14, -1.48, -0.55], [-0.11, -1.72, 0.55], [0.11, -1.72, -0.55]].forEach(([x, z, rz]) => {
+      g.add(part(new THREE.ConeGeometry(0.055, 0.34, 8), '#fef3c7', x, 0.84, z, 0, 0, rz));
+    });
+  } else if (type === 'tricera') {
+    label = 'Triceratops';
+    const c = colorHex;
+    // Heavy stout body + 4 legs
+    const body = part(new THREE.SphereGeometry(0.68, 20, 16), c, 0, 0.82, -0.08, 0, 0, 0, true);
+    body.scale.set(0.88, 0.78, 1.32);
+    g.add(body);
+    [[-0.36, 0.36], [0.36, 0.36], [-0.36, -0.5], [0.36, -0.5]].forEach(([x, z]) => {
+      g.add(part(new THREE.CylinderGeometry(0.16, 0.19, 0.66, 12), c, x, 0.33, z, 0, 0, 0, true));
+    });
+    // Wide armored frill + head + snout
+    const frill = part(new THREE.CylinderGeometry(0.58, 0.54, 0.14, 16), c, 0, 1.18, 0.68, Math.PI / 2.3, 0, 0, true);
+    g.add(frill);
+    g.add(part(new THREE.BoxGeometry(0.56, 0.48, 0.64), c, 0, 0.94, 0.94, 0, 0, 0, true));
+    g.add(part(new THREE.BoxGeometry(0.36, 0.28, 0.36), c, 0, 0.82, 1.34, 0, 0, 0, true)); // beak snout
+    // 3 Ivory Horns (2 long brow horns + 1 nose horn)
+    g.add(part(new THREE.ConeGeometry(0.075, 0.62, 10), '#fef9c3', -0.22, 1.24, 1.32, Math.PI / 2.6, 0, 0.12));
+    g.add(part(new THREE.ConeGeometry(0.075, 0.62, 10), '#fef9c3', 0.22, 1.24, 1.32, Math.PI / 2.6, 0, -0.12));
+    g.add(part(new THREE.ConeGeometry(0.065, 0.32, 10), '#fef9c3', 0, 1.06, 1.44, Math.PI / 4, 0, 0));
+    // Eyes & tail
+    g.add(part(new THREE.SphereGeometry(0.055, 10, 8), '#111111', -0.29, 1.02, 1.08));
+    g.add(part(new THREE.SphereGeometry(0.055, 10, 8), '#111111', 0.29, 1.02, 1.08));
+    g.add(part(new THREE.ConeGeometry(0.24, 1.1, 8), c, 0, 0.72, -1.28, -Math.PI / 2.2, 0, 0, true));
+  } else if (type === 'ptero') {
+    label = 'Pterodactyl';
+    const c = colorHex;
+    // Sleek gliding body (lifted slightly on tiny feet/perch posture)
+    const body = part(new THREE.SphereGeometry(0.32, 16, 12), c, 0, 1.05, 0, 0, 0, 0, true);
+    body.scale.set(0.85, 0.78, 1.45);
+    g.add(body);
+    // Pointed head crest + long golden beak
+    g.add(part(new THREE.SphereGeometry(0.22, 14, 12), c, 0, 1.24, 0.48, 0, 0, 0, true));
+    g.add(part(new THREE.ConeGeometry(0.15, 0.66, 8), c, 0, 1.36, 0.14, -Math.PI / 2.4, 0, 0, true)); // head crest
+    g.add(part(new THREE.ConeGeometry(0.11, 0.78, 10), '#f4a261', 0, 1.18, 0.98, Math.PI / 2, 0, 0)); // beak
+    g.add(part(new THREE.SphereGeometry(0.045, 10, 8), '#111111', -0.17, 1.28, 0.56));
+    g.add(part(new THREE.SphereGeometry(0.045, 10, 8), '#111111', 0.17, 1.28, 0.56));
+    // Wide swept-back wings
+    g.add(part(new THREE.BoxGeometry(1.45, 0.06, 0.62), c, -0.88, 1.16, -0.05, 0.08, 0.18, 0.22, true));
+    g.add(part(new THREE.BoxGeometry(1.45, 0.06, 0.62), c, 0.88, 1.16, -0.05, 0.08, -0.18, -0.22, true));
+    g.add(part(new THREE.BoxGeometry(0.92, 0.05, 0.42), c, -1.88, 1.36, -0.22, 0.1, 0.28, 0.14, true));
+    g.add(part(new THREE.BoxGeometry(0.92, 0.05, 0.42), c, 1.88, 1.36, -0.22, 0.1, -0.28, -0.14, true));
+    // Tiny legs & feet
+    g.add(part(new THREE.CylinderGeometry(0.05, 0.05, 0.85, 8), '#e9c46a', -0.16, 0.44, -0.08));
+    g.add(part(new THREE.CylinderGeometry(0.05, 0.05, 0.85, 8), '#e9c46a', 0.16, 0.44, -0.08));
+    g.add(part(new THREE.BoxGeometry(0.18, 0.06, 0.24), '#e9c46a', -0.16, 0.03, -0.02));
+    g.add(part(new THREE.BoxGeometry(0.18, 0.06, 0.24), '#e9c46a', 0.16, 0.03, -0.02));
+  } else if (type === 'unicorn' || type === 'pegacorn') {
+    label = type === 'pegacorn' ? 'Winged Unicorn' : 'Unicorn';
+    const bodyCol = '#ffffff';
+    const maneCols = ['#f472b6', '#c084fc', '#60a5fa', '#34d399', '#fbbf24'];
+    // Graceful body + 4 slender legs with golden hooves
+    const body = part(new THREE.BoxGeometry(0.6, 0.56, 1.18), bodyCol, 0, 0.92, 0, 0, 0, 0, true);
+    g.add(body);
+    [[-0.2, 0.42], [0.2, 0.42], [-0.2, -0.44], [0.2, -0.44]].forEach(([x, z]) => {
+      g.add(part(new THREE.CylinderGeometry(0.085, 0.075, 0.62, 12), bodyCol, x, 0.42, z, 0, 0, 0, true));
+      g.add(part(new THREE.CylinderGeometry(0.082, 0.09, 0.14, 12), '#fbbf24', x, 0.07, z)); // golden hoof
+    });
+    // Arched neck + head + snout + cute ears
+    g.add(part(new THREE.CylinderGeometry(0.15, 0.22, 0.72, 14), bodyCol, 0, 1.38, 0.5, 0.32, 0, 0, true));
+    g.add(part(new THREE.BoxGeometry(0.36, 0.36, 0.46), bodyCol, 0, 1.72, 0.7, 0, 0, 0, true));
+    g.add(part(new THREE.BoxGeometry(0.26, 0.22, 0.3), '#fce7f3', 0, 1.62, 1.0, 0, 0, 0)); // soft pink snout
+    g.add(part(new THREE.ConeGeometry(0.075, 0.22, 6), bodyCol, -0.14, 1.98, 0.62, 0, 0, 0.16, true)); // L ear
+    g.add(part(new THREE.ConeGeometry(0.075, 0.22, 6), bodyCol, 0.14, 1.98, 0.62, 0, 0, -0.16, true)); // R ear
+    // Glowing golden spiraled horn!
+    const horn = part(new THREE.ConeGeometry(0.068, 0.56, 10), '#facc15', 0, 2.08, 0.86, 0.42, 0, 0);
+    if (horn.material && horn.material.emissive) {
+      horn.material.emissive = new THREE.Color('#eab308');
+      horn.material.emissiveIntensity = 0.45;
+    }
+    g.add(horn);
+    // Sparkly eyes
+    g.add(part(new THREE.SphereGeometry(0.052, 10, 8), '#111111', -0.19, 1.76, 0.84));
+    g.add(part(new THREE.SphereGeometry(0.052, 10, 8), '#111111', 0.19, 1.76, 0.84));
+    // Rainbow pastel mane tufts down the neck
+    maneCols.forEach((mc, idx) => {
+      g.add(part(new THREE.SphereGeometry(0.115, 10, 8), mc, 0, 1.88 - idx * 0.16, 0.46 - idx * 0.06));
+    });
+    // Flowing rainbow tail
+    maneCols.slice(0, 4).forEach((mc, idx) => {
+      g.add(part(new THREE.SphereGeometry(0.13 - idx * 0.015, 10, 8), mc, 0, 1.0 - idx * 0.16, -0.68 - idx * 0.1));
+    });
+    // Feathered wings for Winged Unicorn (Alicorn)
+    if (type === 'pegacorn') {
+      [-1, 1].forEach((side) => {
+        g.add(part(new THREE.BoxGeometry(0.98, 0.07, 0.44), '#f8fafc', side * 0.72, 1.32, 0.02, 0.12, -side * 0.22, side * 0.34));
+        g.add(part(new THREE.BoxGeometry(0.76, 0.06, 0.32), '#f5d0fe', side * 1.35, 1.56, -0.1, 0.12, -side * 0.32, side * 0.24));
+      });
+    }
+  } else if (type === 'baby_unicorn') {
+    label = 'Baby Unicorn';
+    const bodyCol = '#fff1f2';
+    const maneCols = ['#f472b6', '#c084fc', '#38bdf8'];
+    // Cute compact chibi body + stubby legs with pastel hooves
+    const body = part(new THREE.SphereGeometry(0.38, 18, 14), bodyCol, 0, 0.52, 0, 0, 0, 0, true);
+    body.scale.set(0.9, 0.85, 1.25);
+    g.add(body);
+    [[-0.16, 0.24], [0.16, 0.24], [-0.16, -0.26], [0.16, -0.26]].forEach(([x, z]) => {
+      g.add(part(new THREE.CylinderGeometry(0.07, 0.065, 0.32, 10), bodyCol, x, 0.22, z, 0, 0, 0, true));
+      g.add(part(new THREE.CylinderGeometry(0.068, 0.074, 0.09, 10), '#f472b6', x, 0.045, z));
+    });
+    // Big adorable head + rosy cheeks + sparkly eyes + tiny golden horn
+    g.add(part(new THREE.SphereGeometry(0.32, 18, 14), bodyCol, 0, 0.94, 0.4, 0, 0, 0, true));
+    g.add(part(new THREE.ConeGeometry(0.07, 0.18, 6), bodyCol, -0.18, 1.24, 0.34, 0, 0, 0.22, true));
+    g.add(part(new THREE.ConeGeometry(0.07, 0.18, 6), bodyCol, 0.18, 1.24, 0.34, 0, 0, -0.22, true));
+    const tinyHorn = part(new THREE.ConeGeometry(0.055, 0.34, 10), '#facc15', 0, 1.32, 0.56, 0.38, 0, 0);
+    if (tinyHorn.material && tinyHorn.material.emissive) {
+      tinyHorn.material.emissive = new THREE.Color('#eab308');
+      tinyHorn.material.emissiveIntensity = 0.45;
+    }
+    g.add(tinyHorn);
+    g.add(part(new THREE.SphereGeometry(0.062, 10, 8), '#111111', -0.14, 0.98, 0.67));
+    g.add(part(new THREE.SphereGeometry(0.062, 10, 8), '#111111', 0.14, 0.98, 0.67));
+    g.add(part(new THREE.SphereGeometry(0.022, 8, 8), '#ffffff', -0.12, 1.0, 0.72)); // eye sparkle
+    g.add(part(new THREE.SphereGeometry(0.022, 8, 8), '#ffffff', 0.16, 1.0, 0.72));
+    // Pastel tufts & fluffy tail
+    maneCols.forEach((mc, idx) => {
+      g.add(part(new THREE.SphereGeometry(0.095, 10, 8), mc, 0, 1.18 - idx * 0.14, 0.18 - idx * 0.06));
+      g.add(part(new THREE.SphereGeometry(0.1 - idx * 0.015, 10, 8), mc, 0, 0.58 - idx * 0.1, -0.46 - idx * 0.08));
+    });
   } else if (type === 'dog') {
     label = 'Dog';
     const c = colorHex;
