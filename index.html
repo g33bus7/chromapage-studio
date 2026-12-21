@@ -639,6 +639,20 @@
       <button class="btn btn-primary" id="buildFromAlbum3dBtn" style="width:100%; justify-content:center; font-size:13.5px; min-height:42px;" title="Turn any picture from My Album into 3D shapes and models">📚 Build From My Album</button>
       <button class="btn" id="ideas3dBtn" type="button" style="width:100%; justify-content:center; font-size:13.5px; min-height:42px; background:#e0f2fe; border-color:#38bdf8; color:#0369a1;" title="Get a 3D building idea with a hologram outline guide">💡 Ideas</button>
 
+      <div class="control-box" id="equipWeapon3dBox" style="display:none; background:#fffbeb; border-color:#fcd34d;">
+        <p class="sec-title" id="equipWeapon3dTitle" style="margin-bottom:4px; color:#92400e;">⚔️ Hold Weapon</p>
+        <div id="equipWeapon3dGrid" style="display:grid; grid-template-columns:repeat(4,1fr); gap:4px;">
+          <button class="pal-tab active" type="button" data-weapon3d="none" style="padding:5px 2px; font-size:11px;">None</button>
+          <button class="pal-tab" type="button" data-weapon3d="sword" style="padding:5px 2px; font-size:11px;">⚔️ Sword</button>
+          <button class="pal-tab" type="button" data-weapon3d="shield" style="padding:5px 2px; font-size:11px;">🛡️ Shield</button>
+          <button class="pal-tab" type="button" data-weapon3d="wand" style="padding:5px 2px; font-size:11px;">🪄 Wand</button>
+          <button class="pal-tab" type="button" data-weapon3d="bow" style="padding:5px 2px; font-size:11px;">🏹 Bow</button>
+          <button class="pal-tab" type="button" data-weapon3d="axe" style="padding:5px 2px; font-size:11px;">🪓 Axe</button>
+          <button class="pal-tab" type="button" data-weapon3d="trident" style="padding:5px 2px; font-size:11px;">🔱 Trident</button>
+          <button class="pal-tab" type="button" data-weapon3d="machinegun" style="padding:5px 2px; font-size:11px;">🔫 M-Gun</button>
+        </div>
+      </div>
+
       <div>
         <p class="sec-title">Add 3D Shapes &amp; Models</p>
         <div class="tool-grid" id="shape3dGrid">
@@ -688,20 +702,6 @@
           <button class="tool-btn" data-shape3d="axe"><span class="tool-emoji">🪓</span>Battle Axe</button>
           <button class="tool-btn" data-shape3d="trident"><span class="tool-emoji">🔱</span>Trident</button>
           <button class="tool-btn" data-shape3d="machinegun"><span class="tool-emoji">🔫</span>Machine Gun</button>
-        </div>
-      </div>
-
-      <div class="control-box" id="equipWeapon3dBox" style="display:none; background:#fffbeb; border-color:#fcd34d;">
-        <p class="sec-title" style="margin-bottom:4px; color:#92400e;">⚔️ Hold Weapon</p>
-        <div id="equipWeapon3dGrid" style="display:grid; grid-template-columns:repeat(4,1fr); gap:4px;">
-          <button class="pal-tab active" type="button" data-weapon3d="none" style="padding:5px 2px; font-size:11px;">None</button>
-          <button class="pal-tab" type="button" data-weapon3d="sword" style="padding:5px 2px; font-size:11px;">⚔️ Sword</button>
-          <button class="pal-tab" type="button" data-weapon3d="shield" style="padding:5px 2px; font-size:11px;">🛡️ Shield</button>
-          <button class="pal-tab" type="button" data-weapon3d="wand" style="padding:5px 2px; font-size:11px;">🪄 Wand</button>
-          <button class="pal-tab" type="button" data-weapon3d="bow" style="padding:5px 2px; font-size:11px;">🏹 Bow</button>
-          <button class="pal-tab" type="button" data-weapon3d="axe" style="padding:5px 2px; font-size:11px;">🪓 Axe</button>
-          <button class="pal-tab" type="button" data-weapon3d="trident" style="padding:5px 2px; font-size:11px;">🔱 Trident</button>
-          <button class="pal-tab" type="button" data-weapon3d="machinegun" style="padding:5px 2px; font-size:11px;">🔫 M-Gun</button>
         </div>
       </div>
 
@@ -3840,6 +3840,8 @@ function updateHelper() {
       const canHold = Boolean(WEAPON_MOUNTS[selected.userData.type]);
       equipBox.style.display = canHold ? 'flex' : 'none';
       if (canHold) {
+        const titleEl = document.getElementById('equipWeapon3dTitle');
+        if (titleEl) titleEl.textContent = `⚔️ Hold Weapon (${selected.userData.label})`;
         const curW = selected.userData.heldWeapon || 'none';
         document.querySelectorAll('#equipWeapon3dGrid [data-weapon3d]').forEach((b) => {
           b.classList.toggle('active', b.dataset.weapon3d === curW);
@@ -3923,8 +3925,14 @@ function selectShape(obj) {
   updateHelper();
 }
 
+const WEAPON_TYPES_3D = new Set(['sword', 'shield', 'wand', 'bow', 'axe', 'trident', 'machinegun']);
+
 function addShape(type, posOverride = null) {
   init3D();
+  if (!posOverride && WEAPON_TYPES_3D.has(type) && selected && selected.userData && WEAPON_MOUNTS[selected.userData.type]) {
+    equipWeaponOnObject(selected, type);
+    return;
+  }
   const { obj, baseY } = buildObject3D(type, currentColor, currentMatKind);
 
   if (posOverride) {
