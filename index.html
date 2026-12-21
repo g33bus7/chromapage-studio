@@ -726,6 +726,10 @@
           <button class="pal-tab" type="button" data-driver3d="unicorn" style="padding:5px 2px; font-size:11px;">🦄 Unicorn</button>
           <button class="pal-tab" type="button" data-driver3d="pegacorn" style="padding:5px 2px; font-size:11px;">🪽 Wing Uni</button>
           <button class="pal-tab" type="button" data-driver3d="baby_unicorn" style="padding:5px 2px; font-size:11px;">✨ Baby Uni</button>
+          <button class="pal-tab" type="button" data-driver3d="robo_trex" style="padding:5px 2px; font-size:11px;">🤖 R-Rex</button>
+          <button class="pal-tab" type="button" data-driver3d="robo_tricera" style="padding:5px 2px; font-size:11px;">🤖 R-Tri</button>
+          <button class="pal-tab" type="button" data-driver3d="robo_unicorn" style="padding:5px 2px; font-size:11px;">🤖 R-Uni</button>
+          <button class="pal-tab" type="button" data-driver3d="robo_pegacorn" style="padding:5px 2px; font-size:11px;">🤖 R-Wing</button>
           <button class="pal-tab" type="button" data-driver3d="person" style="padding:5px 2px; font-size:11px;">🧑 Person</button>
           <button class="pal-tab" type="button" data-driver3d="robot" style="padding:5px 2px; font-size:11px;">🤖 Robot</button>
           <button class="pal-tab" type="button" data-driver3d="knight" style="padding:5px 2px; font-size:11px;">👑 King</button>
@@ -757,6 +761,11 @@
           <button class="tool-btn" data-shape3d="unicorn"><span class="tool-emoji">🦄</span>Unicorn</button>
           <button class="tool-btn" data-shape3d="pegacorn"><span class="tool-emoji">🪽</span>Winged Uni</button>
           <button class="tool-btn" data-shape3d="baby_unicorn"><span class="tool-emoji">✨</span>Baby Uni</button>
+          <!-- Robot Dinos & Robot Unicorns -->
+          <button class="tool-btn" data-shape3d="robo_trex"><span class="tool-emoji">🤖</span>Robo T-Rex</button>
+          <button class="tool-btn" data-shape3d="robo_tricera"><span class="tool-emoji">🦾</span>Robo Tricera</button>
+          <button class="tool-btn" data-shape3d="robo_unicorn"><span class="tool-emoji">🤖</span>Robo Unicorn</button>
+          <button class="tool-btn" data-shape3d="robo_pegacorn"><span class="tool-emoji">⚡</span>Cyber Wing Uni</button>
           <!-- Animals -->
           <button class="tool-btn" data-shape3d="dog"><span class="tool-emoji">🐶</span>Dog</button>
           <button class="tool-btn" data-shape3d="cat"><span class="tool-emoji">🐱</span>Cat</button>
@@ -3480,6 +3489,121 @@ function buildObject3D(type, colorHex, matKind) {
       g.add(part(new THREE.SphereGeometry(0.095, 10, 8), mc, 0, 1.18 - idx * 0.14, 0.18 - idx * 0.06));
       g.add(part(new THREE.SphereGeometry(0.1 - idx * 0.015, 10, 8), mc, 0, 0.58 - idx * 0.1, -0.46 - idx * 0.08));
     });
+  } else if (type === 'robo_trex') {
+    label = 'Robo T-Rex';
+    const c = '#94a3b8';
+    const glow = (m, hex, inten = 0.75) => {
+      if (m.material && m.material.emissive) {
+        m.material.emissive = new THREE.Color(hex);
+        m.material.emissiveIntensity = inten;
+      }
+      return m;
+    };
+    // Armored mech torso + glowing cyan power core
+    g.add(part(new THREE.BoxGeometry(0.84, 0.88, 1.14), c, 0, 1.06, 0, 0.15, 0, 0, true));
+    g.add(glow(part(new THREE.CylinderGeometry(0.18, 0.18, 0.08, 16), '#38bdf8', 0, 1.16, 0.58, Math.PI / 2, 0, 0), '#0ea5e9', 0.85));
+    // Angular mech head + chrome jaw + glowing neon visor
+    g.add(part(new THREE.BoxGeometry(0.68, 0.62, 0.96), c, 0, 1.76, 0.66, 0, 0, 0, true));
+    g.add(part(new THREE.BoxGeometry(0.54, 0.22, 0.58), '#475569', 0, 1.38, 0.86, 0.12, 0, 0)); // metal jaw
+    g.add(glow(part(new THREE.BoxGeometry(0.72, 0.16, 0.24), '#38bdf8', 0, 1.86, 0.98), '#0ea5e9', 0.9)); // cyber visor
+    // Glowing dorsal cyber spine plates
+    [0.32, 0.0, -0.32, -0.68].forEach((z, idx) => {
+      g.add(glow(part(new THREE.BoxGeometry(0.12, 0.22 - idx * 0.02, 0.18), '#38bdf8', 0, 1.56 - idx * 0.12, z), '#0284c7', 0.7));
+    });
+    // Piston legs + hydraulic feet + robot arms
+    [-0.34, 0.34].forEach((x) => {
+      g.add(part(new THREE.BoxGeometry(0.32, 0.92, 0.4), '#475569', x, 0.48, -0.05));
+      g.add(part(new THREE.BoxGeometry(0.38, 0.14, 0.56), '#1e293b', x, 0.07, 0.04)); // metal foot
+      g.add(glow(part(new THREE.CylinderGeometry(0.08, 0.08, 0.36, 10), '#38bdf8', x, 0.52, -0.05, 0, 0, Math.PI / 2), '#0ea5e9', 0.6)); // knee joint
+    });
+    const lArm = part(new THREE.BoxGeometry(0.15, 0.36, 0.22), '#475569', -0.44, 1.15, 0.48, -0.5, 0, 0);
+    lArm.userData.frontLeg = 'left';
+    g.add(lArm);
+    const rArm = part(new THREE.BoxGeometry(0.15, 0.36, 0.22), '#475569', 0.44, 1.15, 0.48, -0.5, 0, 0);
+    rArm.userData.frontLeg = 'right';
+    g.add(rArm);
+    // Segmented mech tail + glowing blue thruster tip
+    g.add(part(new THREE.ConeGeometry(0.34, 1.35, 6), '#64748b', 0, 0.92, -1.06, -Math.PI / 2.2, 0, 0, true));
+    g.add(glow(part(new THREE.SphereGeometry(0.12, 10, 8), '#38bdf8', 0, 0.84, -1.72), '#0ea5e9', 0.85));
+  } else if (type === 'robo_tricera') {
+    label = 'Robo Triceratops';
+    const c = '#94a3b8';
+    const glow = (m, hex, inten = 0.75) => {
+      if (m.material && m.material.emissive) {
+        m.material.emissive = new THREE.Color(hex);
+        m.material.emissiveIntensity = inten;
+      }
+      return m;
+    };
+    // Armored angular mech body + 4 mech legs
+    g.add(part(new THREE.BoxGeometry(1.12, 0.86, 1.56), c, 0, 0.84, -0.08, 0, 0, 0, true));
+    g.add(glow(part(new THREE.BoxGeometry(0.26, 0.14, 1.1), '#22d3ee', 0, 1.3, -0.1), '#06b6d4', 0.75)); // glowing spine strip
+    [[-0.38, 0.36], [0.38, 0.36], [-0.38, -0.52], [0.38, -0.52]].forEach(([x, z]) => {
+      const leg = part(new THREE.CylinderGeometry(0.16, 0.19, 0.66, 8), '#475569', x, 0.33, z);
+      if (z > 0) leg.userData.frontLeg = x > 0 ? 'right' : 'left';
+      g.add(leg);
+    });
+    // Armored shield frill with glowing cyan edge + mech head + visor
+    g.add(part(new THREE.CylinderGeometry(0.62, 0.56, 0.15, 8), '#64748b', 0, 1.2, 0.68, Math.PI / 2.3, 0, 0, true));
+    g.add(glow(part(new THREE.TorusGeometry(0.56, 0.04, 8, 16), '#38bdf8', 0, 1.21, 0.73, 0.2, 0, 0), '#0ea5e9', 0.8));
+    g.add(part(new THREE.BoxGeometry(0.58, 0.48, 0.66), c, 0, 0.94, 0.94, 0, 0, 0, true));
+    g.add(part(new THREE.BoxGeometry(0.38, 0.28, 0.36), '#475569', 0, 0.82, 1.34));
+    g.add(glow(part(new THREE.BoxGeometry(0.62, 0.14, 0.18), '#38bdf8', 0, 1.04, 1.12), '#0ea5e9', 0.9));
+    // 3 Glowing Laser-Gold Horns!
+    g.add(glow(part(new THREE.ConeGeometry(0.08, 0.68, 8), '#facc15', -0.22, 1.26, 1.34, Math.PI / 2.6, 0, 0.12), '#eab308', 0.8));
+    g.add(glow(part(new THREE.ConeGeometry(0.08, 0.68, 8), '#facc15', 0.22, 1.26, 1.34, Math.PI / 2.6, 0, -0.12), '#eab308', 0.8));
+    g.add(glow(part(new THREE.ConeGeometry(0.07, 0.36, 8), '#facc15', 0, 1.08, 1.46, Math.PI / 4, 0, 0), '#eab308', 0.8));
+    g.add(part(new THREE.ConeGeometry(0.24, 1.1, 6), '#64748b', 0, 0.72, -1.28, -Math.PI / 2.2, 0, 0, true));
+  } else if (type === 'robo_unicorn' || type === 'robo_pegacorn') {
+    label = type === 'robo_pegacorn' ? 'Cyber Wing Unicorn' : 'Robo Unicorn';
+    const bodyCol = '#e2e8f0';
+    const glow = (m, hex, inten = 0.8) => {
+      if (m.material && m.material.emissive) {
+        m.material.emissive = new THREE.Color(hex);
+        m.material.emissiveIntensity = inten;
+      }
+      return m;
+    };
+    const neonCols = ['#38bdf8', '#e879f9', '#22d3ee', '#a855f7', '#38bdf8'];
+    // Sleek cyber chassis + glowing chest reactor + 4 mech legs with neon cyan hooves
+    g.add(part(new THREE.BoxGeometry(0.62, 0.56, 1.18), bodyCol, 0, 0.92, 0, 0, 0, 0, true));
+    g.add(part(new THREE.BoxGeometry(0.66, 0.24, 0.42), '#475569', 0, 0.96, 0.36)); // chest armor
+    g.add(glow(part(new THREE.SphereGeometry(0.1, 12, 10), '#38bdf8', 0, 0.98, 0.6), '#0ea5e9', 0.9)); // power core
+    [[-0.2, 0.42], [0.2, 0.42], [-0.2, -0.44], [0.2, -0.44]].forEach(([x, z]) => {
+      const leg = part(new THREE.CylinderGeometry(0.088, 0.078, 0.62, 8), '#94a3b8', x, 0.42, z, 0, 0, 0, true);
+      const hoof = glow(part(new THREE.CylinderGeometry(0.085, 0.095, 0.14, 8), '#38bdf8', x, 0.07, z), '#0ea5e9', 0.75);
+      if (z > 0) {
+        const side = x > 0 ? 'right' : 'left';
+        leg.userData.frontLeg = side;
+        hoof.userData.frontLeg = side;
+      }
+      g.add(leg);
+      g.add(hoof);
+    });
+    // Articulated neck + angular cyber head + glowing visor + ears
+    g.add(part(new THREE.CylinderGeometry(0.15, 0.22, 0.72, 8), '#94a3b8', 0, 1.38, 0.5, 0.32, 0, 0, true));
+    g.add(part(new THREE.BoxGeometry(0.38, 0.36, 0.48), bodyCol, 0, 1.72, 0.7, 0, 0, 0, true));
+    g.add(part(new THREE.BoxGeometry(0.28, 0.22, 0.32), '#64748b', 0, 1.62, 1.0));
+    g.add(glow(part(new THREE.BoxGeometry(0.41, 0.11, 0.18), '#38bdf8', 0, 1.77, 0.84), '#0ea5e9', 0.9)); // cyber visor
+    g.add(part(new THREE.ConeGeometry(0.075, 0.22, 4), '#64748b', -0.14, 1.98, 0.62, 0, 0, 0.16));
+    g.add(part(new THREE.ConeGeometry(0.075, 0.22, 4), '#64748b', 0.14, 1.98, 0.62, 0, 0, -0.16));
+    // Glowing Neon Laser Horn!
+    g.add(glow(part(new THREE.ConeGeometry(0.07, 0.62, 8), '#38bdf8', 0, 2.1, 0.88, 0.42, 0, 0), '#0ea5e9', 0.95));
+    // Glowing neon plasma mane & tail
+    neonCols.forEach((mc, idx) => {
+      g.add(glow(part(new THREE.BoxGeometry(0.12, 0.16, 0.18), mc, 0, 1.88 - idx * 0.16, 0.45 - idx * 0.06), mc, 0.75));
+    });
+    neonCols.slice(0, 4).forEach((mc, idx) => {
+      g.add(glow(part(new THREE.BoxGeometry(0.14, 0.16, 0.18), mc, 0, 1.0 - idx * 0.16, -0.68 - idx * 0.1), mc, 0.75));
+    });
+    // Cyber-Metal Plasma Wings for Cyber Wing Unicorn!
+    if (type === 'robo_pegacorn') {
+      [-1, 1].forEach((side) => {
+        g.add(part(new THREE.BoxGeometry(1.02, 0.07, 0.44), '#475569', side * 0.74, 1.32, 0.02, 0.12, -side * 0.22, side * 0.34));
+        g.add(glow(part(new THREE.BoxGeometry(0.84, 0.055, 0.3), '#38bdf8', side * 1.4, 1.58, -0.1, 0.12, -side * 0.32, side * 0.24), '#0ea5e9', 0.85));
+        g.add(glow(part(new THREE.BoxGeometry(0.64, 0.05, 0.16), '#e879f9', side * 1.32, 1.48, -0.26, 0.12, -side * 0.32, side * 0.24), '#d946ef', 0.8));
+      });
+    }
   } else if (type === 'dog') {
     label = 'Dog';
     const c = colorHex;
@@ -4078,9 +4202,17 @@ const WEAPON_MOUNTS = {
                   arm: { shoulder: [0.22, 0.92, 0.42], shieldShoulder: [-0.22, 0.92, 0.42], r: 0.082, handR: 0.105, defaultBodyCol: '#ffffff', hoofColor: '#fbbf24' } },
   pegacorn:     { pos: [0.36, 1.08, 0.9],  rot: [0.3, 0, -0.1],   scale: 0.78, shieldPos: [-0.38, 1.06, 0.84], shieldRot: [0, 0.2, 0],
                   arm: { shoulder: [0.22, 0.92, 0.42], shieldShoulder: [-0.22, 0.92, 0.42], r: 0.082, handR: 0.105, defaultBodyCol: '#ffffff', hoofColor: '#fbbf24' } },
-  baby_unicorn: { pos: [0.3, 0.66, 0.58],  rot: [0.3, 0, -0.1],   scale: 0.54, shieldPos: [-0.32, 0.64, 0.54], shieldRot: [0, 0.2, 0],
-                  arm: { shoulder: [0.16, 0.52, 0.24], shieldShoulder: [-0.16, 0.52, 0.24], r: 0.068, handR: 0.088, defaultBodyCol: '#fff1f2', hoofColor: '#f472b6' } },
-  dog:          { pos: [0.34, 0.72, 0.78], rot: [0.32, 0, -0.12], scale: 0.58, shieldPos: [-0.36, 0.72, 0.74], shieldRot: [0, 0.2, 0],
+  baby_unicorn:  { pos: [0.3, 0.66, 0.58],  rot: [0.3, 0, -0.1],   scale: 0.54, shieldPos: [-0.32, 0.64, 0.54], shieldRot: [0, 0.2, 0],
+                   arm: { shoulder: [0.16, 0.52, 0.24], shieldShoulder: [-0.16, 0.52, 0.24], r: 0.068, handR: 0.088, defaultBodyCol: '#fff1f2', hoofColor: '#f472b6' } },
+  robo_trex:     { pos: [0.48, 1.12, 0.78], rot: [0.35, 0, -0.12], scale: 0.84, shieldPos: [-0.5, 1.14, 0.76],  shieldRot: [0, 0.22, 0],
+                   arm: { shoulder: [0.4, 1.24, 0.36], shieldShoulder: [-0.4, 1.24, 0.36], r: 0.088, handR: 0.115, fixedArmColor: '#475569', hoofColor: '#38bdf8' } },
+  robo_tricera:  { pos: [0.52, 0.92, 0.92], rot: [0.32, 0, -0.12], scale: 0.82, shieldPos: [-0.54, 0.92, 0.88], shieldRot: [0, 0.22, 0],
+                   arm: { shoulder: [0.38, 0.78, 0.34], shieldShoulder: [-0.38, 0.78, 0.34], r: 0.14, handR: 0.16, fixedArmColor: '#475569', hoofColor: '#38bdf8' } },
+  robo_unicorn:  { pos: [0.36, 1.08, 0.9],  rot: [0.3, 0, -0.1],   scale: 0.78, shieldPos: [-0.38, 1.06, 0.84], shieldRot: [0, 0.2, 0],
+                   arm: { shoulder: [0.22, 0.92, 0.42], shieldShoulder: [-0.22, 0.92, 0.42], r: 0.085, handR: 0.105, defaultBodyCol: '#94a3b8', hoofColor: '#38bdf8' } },
+  robo_pegacorn: { pos: [0.36, 1.08, 0.9],  rot: [0.3, 0, -0.1],   scale: 0.78, shieldPos: [-0.38, 1.06, 0.84], shieldRot: [0, 0.2, 0],
+                   arm: { shoulder: [0.22, 0.92, 0.42], shieldShoulder: [-0.22, 0.92, 0.42], r: 0.085, handR: 0.105, defaultBodyCol: '#94a3b8', hoofColor: '#38bdf8' } },
+  dog:           { pos: [0.34, 0.72, 0.78], rot: [0.32, 0, -0.12], scale: 0.58, shieldPos: [-0.36, 0.72, 0.74], shieldRot: [0, 0.2, 0],
                   arm: { shoulder: [0.22, 0.56, 0.34], shieldShoulder: [-0.22, 0.56, 0.34], r: 0.09, handR: 0.11 } },
   cat:          { pos: [0.3, 0.66, 0.68],  rot: [0.32, 0, -0.12], scale: 0.54, shieldPos: [-0.32, 0.66, 0.64], shieldRot: [0, 0.2, 0],
                   arm: { shoulder: [0.18, 0.52, 0.3], shieldShoulder: [-0.18, 0.52, 0.3], r: 0.075, handR: 0.095 } },
@@ -4204,8 +4336,12 @@ const TANK_DRIVER_SEATS = {
   ptero:        { y: 0.88, z: 0.0,   scale: 0.52, col: '#e76f51' },
   unicorn:      { y: 0.76, z: -0.04, scale: 0.62, col: '#ffffff' },
   pegacorn:     { y: 0.76, z: -0.04, scale: 0.58, col: '#ffffff' },
-  baby_unicorn: { y: 0.92, z: 0.0,   scale: 0.82, col: '#fff1f2' },
-  person:       { y: 0.76, z: 0.0,   scale: 0.78, col: '#3b82f6' },
+  baby_unicorn:  { y: 0.92, z: 0.0,   scale: 0.82, col: '#fff1f2' },
+  robo_trex:     { y: 0.72, z: -0.04, scale: 0.64, col: '#94a3b8' },
+  robo_tricera:  { y: 0.78, z: -0.08, scale: 0.54, col: '#94a3b8' },
+  robo_unicorn:  { y: 0.76, z: -0.04, scale: 0.62, col: '#e2e8f0' },
+  robo_pegacorn: { y: 0.76, z: -0.04, scale: 0.58, col: '#e2e8f0' },
+  person:        { y: 0.76, z: 0.0,   scale: 0.78, col: '#3b82f6' },
   robot:        { y: 0.74, z: 0.0,   scale: 0.72, col: '#60a5fa' },
   knight:       { y: 0.74, z: 0.0,   scale: 0.76, col: '#ef4444' },
   astronaut:    { y: 0.74, z: 0.02,  scale: 0.74, col: '#38bdf8' },
