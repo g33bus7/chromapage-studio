@@ -654,6 +654,27 @@
         </div>
       </div>
 
+      <div class="control-box" id="tankDriver3dBox" style="display:none; background:#ecfdf5; border-color:#6ee7b7;">
+        <p class="sec-title" style="margin-bottom:4px; color:#065f46;">🚜 Put Inside Tank</p>
+        <div id="tankDriver3dGrid" style="display:grid; grid-template-columns:repeat(3,1fr); gap:4px;">
+          <button class="pal-tab active" type="button" data-driver3d="none" style="padding:5px 2px; font-size:11px;">Empty</button>
+          <button class="pal-tab" type="button" data-driver3d="trex" style="padding:5px 2px; font-size:11px;">🦖 T-Rex</button>
+          <button class="pal-tab" type="button" data-driver3d="bronto" style="padding:5px 2px; font-size:11px;">🦕 Bronto</button>
+          <button class="pal-tab" type="button" data-driver3d="stego" style="padding:5px 2px; font-size:11px;">🦖 Stego</button>
+          <button class="pal-tab" type="button" data-driver3d="tricera" style="padding:5px 2px; font-size:11px;">🦕 Tricera</button>
+          <button class="pal-tab" type="button" data-driver3d="ptero" style="padding:5px 2px; font-size:11px;">🦅 Ptero</button>
+          <button class="pal-tab" type="button" data-driver3d="unicorn" style="padding:5px 2px; font-size:11px;">🦄 Unicorn</button>
+          <button class="pal-tab" type="button" data-driver3d="pegacorn" style="padding:5px 2px; font-size:11px;">🪽 Wing Uni</button>
+          <button class="pal-tab" type="button" data-driver3d="baby_unicorn" style="padding:5px 2px; font-size:11px;">✨ Baby Uni</button>
+          <button class="pal-tab" type="button" data-driver3d="person" style="padding:5px 2px; font-size:11px;">🧑 Person</button>
+          <button class="pal-tab" type="button" data-driver3d="robot" style="padding:5px 2px; font-size:11px;">🤖 Robot</button>
+          <button class="pal-tab" type="button" data-driver3d="knight" style="padding:5px 2px; font-size:11px;">👑 King</button>
+          <button class="pal-tab" type="button" data-driver3d="astronaut" style="padding:5px 2px; font-size:11px;">🧑‍🚀 Astro</button>
+          <button class="pal-tab" type="button" data-driver3d="dog" style="padding:5px 2px; font-size:11px;">🐶 Dog</button>
+          <button class="pal-tab" type="button" data-driver3d="cat" style="padding:5px 2px; font-size:11px;">🐱 Cat</button>
+        </div>
+      </div>
+
       <div>
         <p class="sec-title">Add 3D Shapes &amp; Models</p>
         <div class="tool-grid" id="shape3dGrid">
@@ -687,6 +708,7 @@
           <button class="tool-btn" data-shape3d="astronaut"><span class="tool-emoji">🧑‍🚀</span>Astronaut</button>
           <!-- Objects -->
           <button class="tool-btn" data-shape3d="car"><span class="tool-emoji">🚗</span>Car</button>
+          <button class="tool-btn" data-shape3d="tank"><span class="tool-emoji">🚜</span>Tank</button>
           <button class="tool-btn" data-shape3d="house"><span class="tool-emoji">🏠</span>House</button>
           <button class="tool-btn" data-shape3d="rocket"><span class="tool-emoji">🚀</span>Rocket</button>
           <button class="tool-btn" data-shape3d="chair"><span class="tool-emoji">🪑</span>Chair</button>
@@ -3497,6 +3519,43 @@ function buildObject3D(type, colorHex, matKind) {
     });
     g.add(part(new THREE.SphereGeometry(0.1, 10, 8), '#fef08a', -0.38, 0.48, 1.03)); // headlights
     g.add(part(new THREE.SphereGeometry(0.1, 10, 8), '#fef08a', 0.38, 0.48, 1.03));
+  } else if (type === 'tank') {
+    label = 'Tank';
+    const c = colorHex;
+    // Left & Right armored treads + 4 road wheels each side
+    [-0.92, 0.92].forEach((sideX) => {
+      g.add(part(new THREE.BoxGeometry(0.36, 0.48, 2.66), '#1f2937', sideX, 0.28, 0));
+      [-0.92, -0.32, 0.32, 0.92].forEach((wz) => {
+        g.add(part(new THREE.CylinderGeometry(0.24, 0.24, 0.4, 16), '#374151', sideX, 0.24, wz, 0, 0, Math.PI / 2));
+        g.add(part(new THREE.CylinderGeometry(0.11, 0.11, 0.42, 12), '#9ca3af', sideX, 0.24, wz, 0, 0, Math.PI / 2));
+      });
+    });
+    // Sloped armored hull + headlights + rear exhausts
+    g.add(part(new THREE.BoxGeometry(1.56, 0.5, 2.38), c, 0, 0.56, 0, 0, 0, 0, true));
+    g.add(part(new THREE.BoxGeometry(1.48, 0.36, 0.42), c, 0, 0.56, 1.24, 0.42, 0, 0, true)); // sloped front armor
+    g.add(part(new THREE.SphereGeometry(0.09, 10, 8), '#fef08a', -0.52, 0.68, 1.32)); // L headlight
+    g.add(part(new THREE.SphereGeometry(0.09, 10, 8), '#fef08a', 0.52, 0.68, 1.32));  // R headlight
+    g.add(part(new THREE.CylinderGeometry(0.09, 0.09, 0.34, 10), '#374151', -0.45, 0.72, -1.24, Math.PI / 2, 0, 0));
+    g.add(part(new THREE.CylinderGeometry(0.09, 0.09, 0.34, 10), '#374151', 0.45, 0.72, -1.24, Math.PI / 2, 0, 0));
+
+    // Hollow Open-Top Commander Turret (so Dinosaurs, Unicorns & People sit right inside!)
+    g.add(part(new THREE.BoxGeometry(1.12, 0.08, 1.12), '#1e293b', 0, 0.84, -0.02)); // dark interior floor
+    g.add(part(new THREE.BoxGeometry(1.28, 0.56, 0.14), c, 0, 1.09, 0.56, 0, 0, 0, true));  // front turret wall
+    g.add(part(new THREE.BoxGeometry(1.28, 0.56, 0.14), c, 0, 1.09, -0.6, 0, 0, 0, true));  // back turret wall
+    g.add(part(new THREE.BoxGeometry(0.14, 0.56, 1.08), c, -0.57, 1.09, -0.02, 0, 0, 0, true)); // left wall
+    g.add(part(new THREE.BoxGeometry(0.14, 0.56, 1.08), c, 0.57, 1.09, -0.02, 0, 0, 0, true));  // right wall
+    // Open flip-up hatch lid at the back of turret
+    g.add(part(new THREE.BoxGeometry(0.76, 0.08, 0.52), c, 0, 1.56, -0.66, 1.25, 0, 0, true));
+
+    // Big Main Cannon Barrel + muzzle brake
+    g.add(part(new THREE.BoxGeometry(0.42, 0.34, 0.24), '#334155', 0, 1.12, 0.68)); // mantlet
+    g.add(part(new THREE.CylinderGeometry(0.105, 0.135, 1.85, 16), c, 0, 1.12, 1.62, Math.PI / 2, 0, 0, true)); // barrel
+    g.add(part(new THREE.CylinderGeometry(0.16, 0.16, 0.28, 16), '#334155', 0, 1.12, 2.52, Math.PI / 2, 0, 0)); // muzzle brake
+    g.add(part(new THREE.CylinderGeometry(0.13, 0.13, 0.08, 16), '#facc15', 0, 1.12, 2.25, Math.PI / 2, 0, 0)); // yellow stripe
+
+    // Radio antenna + tiny red flag
+    g.add(part(new THREE.CylinderGeometry(0.02, 0.025, 1.15, 8), '#475569', -0.56, 1.72, -0.56));
+    g.add(part(new THREE.BoxGeometry(0.03, 0.22, 0.36), '#ef4444', -0.56, 2.18, -0.74));
   } else if (type === 'house') {
     label = 'House';
     const c = colorHex;
@@ -3883,14 +3942,30 @@ function updateHelper() {
     document.querySelectorAll('#mat3dTabs .pal-tab').forEach((b) => {
       b.classList.toggle('active', b.dataset.mat3d === (selected.userData.matKind || 'matte'));
     });
+    const isTank = selected.userData.type === 'tank';
+    const tankBox = document.getElementById('tankDriver3dBox');
+    if (tankBox) {
+      tankBox.style.display = isTank ? 'flex' : 'none';
+      if (isTank) {
+        const curD = selected.userData.tankDriverType || 'none';
+        document.querySelectorAll('#tankDriver3dGrid [data-driver3d]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.driver3d === curD);
+        });
+      }
+    }
+    const weaponTarget = isTank ? (selected.userData.tankDriverGroup || null) : selected;
     const equipBox = document.getElementById('equipWeapon3dBox');
     if (equipBox) {
-      const canHold = Boolean(WEAPON_MOUNTS[selected.userData.type]);
+      const canHold = Boolean(weaponTarget && WEAPON_MOUNTS[weaponTarget.userData.type]);
       equipBox.style.display = canHold ? 'flex' : 'none';
       if (canHold) {
         const titleEl = document.getElementById('equipWeapon3dTitle');
-        if (titleEl) titleEl.textContent = `⚔️ Hold Weapon (${selected.userData.label})`;
-        const curW = selected.userData.heldWeapon || 'none';
+        if (titleEl) {
+          titleEl.textContent = isTank
+            ? `⚔️ Hold Weapon (${weaponTarget.userData.label} in Tank)`
+            : `⚔️ Hold Weapon (${weaponTarget.userData.label})`;
+        }
+        const curW = weaponTarget.userData.heldWeapon || 'none';
         document.querySelectorAll('#equipWeapon3dGrid [data-weapon3d]').forEach((b) => {
           b.classList.toggle('active', b.dataset.weapon3d === curW);
         });
@@ -3901,6 +3976,8 @@ function updateHelper() {
     selPill.textContent = 'Tap a shape to select • Drag to spin camera';
     const equipBox = document.getElementById('equipWeapon3dBox');
     if (equipBox) equipBox.style.display = 'none';
+    const tankBox = document.getElementById('tankDriver3dBox');
+    if (tankBox) tankBox.style.display = 'none';
   }
   countLabel.textContent = `${shapes.length} ${shapes.length === 1 ? 'item' : 'items'}`;
 }
@@ -4048,13 +4125,70 @@ function equipWeaponOnObject(target, weaponType) {
   target.add(holderGroup);
   target.userData.heldWeapon = weaponType;
   target.userData.heldWeaponGroup = holderGroup;
-  if (target === selected) updateHelper();
+  if (target === selected || (selected && selected.userData && selected.userData.tankDriverGroup === target)) {
+    updateHelper();
+  }
 }
+
+const TANK_DRIVER_SEATS = {
+  trex:         { y: 0.72, z: -0.04, scale: 0.64, col: '#4f9d69' },
+  bronto:       { y: 0.72, z: -0.08, scale: 0.54, col: '#38a3a5' },
+  stego:        { y: 0.78, z: -0.06, scale: 0.56, col: '#2d6a4f' },
+  tricera:      { y: 0.78, z: -0.08, scale: 0.54, col: '#6d597a' },
+  ptero:        { y: 0.88, z: 0.0,   scale: 0.52, col: '#e76f51' },
+  unicorn:      { y: 0.76, z: -0.04, scale: 0.62, col: '#ffffff' },
+  pegacorn:     { y: 0.76, z: -0.04, scale: 0.58, col: '#ffffff' },
+  baby_unicorn: { y: 0.92, z: 0.0,   scale: 0.82, col: '#fff1f2' },
+  person:       { y: 0.76, z: 0.0,   scale: 0.78, col: '#3b82f6' },
+  robot:        { y: 0.74, z: 0.0,   scale: 0.72, col: '#60a5fa' },
+  knight:       { y: 0.74, z: 0.0,   scale: 0.76, col: '#ef4444' },
+  astronaut:    { y: 0.74, z: 0.02,  scale: 0.74, col: '#38bdf8' },
+  dog:          { y: 0.92, z: -0.02, scale: 0.74, col: '#d4a373' },
+  cat:          { y: 0.94, z: -0.02, scale: 0.78, col: '#f4a261' },
+};
+
+function setTankDriver(tank, driverType) {
+  if (!tank || !tank.userData || tank.userData.type !== 'tank') return;
+  if (tank.userData.tankDriverGroup) {
+    tank.remove(tank.userData.tankDriverGroup);
+    disposeObject3D(tank.userData.tankDriverGroup);
+    tank.userData.tankDriverGroup = null;
+  }
+  if (!driverType || driverType === 'none' || !TANK_DRIVER_SEATS[driverType]) {
+    tank.userData.tankDriverType = 'none';
+    if (tank === selected) updateHelper();
+    return;
+  }
+  const seat = TANK_DRIVER_SEATS[driverType];
+  const { obj: driver } = buildObject3D(driverType, seat.col, 'matte');
+  // Keep driver's own colors when recoloring the tank hull
+  driver.traverse((child) => {
+    if (child.isMesh) {
+      child.userData.primaryColor = false;
+      child.userData.fixedColor = '#' + child.material.color.getHexString();
+    }
+  });
+  driver.position.set(0, seat.y, seat.z);
+  driver.scale.setScalar(seat.scale);
+  tank.add(driver);
+  tank.userData.tankDriverType = driverType;
+  tank.userData.tankDriverGroup = driver;
+  if (tank === selected) updateHelper();
+}
+
+document.querySelectorAll('#tankDriver3dGrid [data-driver3d]').forEach((btn) => {
+  btn.onclick = () => {
+    if (!selected || selected.userData.type !== 'tank') return;
+    setTankDriver(selected, btn.dataset.driver3d);
+  };
+});
 
 document.querySelectorAll('#equipWeapon3dGrid [data-weapon3d]').forEach((btn) => {
   btn.onclick = () => {
     if (!selected) return;
-    equipWeaponOnObject(selected, btn.dataset.weapon3d);
+    const target = selected.userData.type === 'tank' ? selected.userData.tankDriverGroup : selected;
+    if (!target) return;
+    equipWeaponOnObject(target, btn.dataset.weapon3d);
   };
 });
 
@@ -4067,9 +4201,12 @@ const WEAPON_TYPES_3D = new Set(['sword', 'shield', 'wand', 'bow', 'axe', 'tride
 
 function addShape(type, posOverride = null) {
   init3D();
-  if (!posOverride && WEAPON_TYPES_3D.has(type) && selected && selected.userData && WEAPON_MOUNTS[selected.userData.type]) {
-    equipWeaponOnObject(selected, type);
-    return;
+  if (!posOverride && WEAPON_TYPES_3D.has(type) && selected && selected.userData) {
+    const wTarget = selected.userData.type === 'tank' ? selected.userData.tankDriverGroup : selected;
+    if (wTarget && WEAPON_MOUNTS[wTarget.userData.type]) {
+      equipWeaponOnObject(wTarget, type);
+      return;
+    }
   }
   const { obj, baseY } = buildObject3D(type, currentColor, currentMatKind);
 
@@ -4109,6 +4246,13 @@ function duplicateSelected(stackOnTop = false) {
   const { obj: clone } = buildObject3D(d.type, d.colorHex || currentColor, d.matKind || currentMatKind);
   if (d.heldWeapon && d.heldWeapon !== 'none') {
     equipWeaponOnObject(clone, d.heldWeapon);
+  }
+  if (d.type === 'tank' && d.tankDriverType && d.tankDriverType !== 'none') {
+    setTankDriver(clone, d.tankDriverType);
+    const drvW = d.tankDriverGroup && d.tankDriverGroup.userData && d.tankDriverGroup.userData.heldWeapon;
+    if (drvW && drvW !== 'none' && clone.userData.tankDriverGroup) {
+      equipWeaponOnObject(clone.userData.tankDriverGroup, drvW);
+    }
   }
   clone.scale.copy(selected.scale);
   clone.rotation.copy(selected.rotation);
