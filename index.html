@@ -690,16 +690,20 @@
           <input type="checkbox" id="snap3dGrid" checked />
         </label>
         <div class="slider-row">
-          <div class="slider-head"><span>Width (X)</span><span id="sx3dVal">1.0</span></div>
-          <input type="range" id="sx3d" min="0.2" max="5" step="0.1" value="1" />
+          <div class="slider-head"><span>Overall Size</span><span id="sAll3dVal">1.00</span></div>
+          <input type="range" id="sAll3d" min="0.05" max="5" step="0.05" value="1" />
         </div>
         <div class="slider-row">
-          <div class="slider-head"><span>Height (Y)</span><span id="sy3dVal">1.0</span></div>
-          <input type="range" id="sy3d" min="0.2" max="5" step="0.1" value="1" />
+          <div class="slider-head"><span>Width (X)</span><span id="sx3dVal">1.00</span></div>
+          <input type="range" id="sx3d" min="0.05" max="5" step="0.05" value="1" />
         </div>
         <div class="slider-row">
-          <div class="slider-head"><span>Depth (Z)</span><span id="sz3dVal">1.0</span></div>
-          <input type="range" id="sz3d" min="0.2" max="5" step="0.1" value="1" />
+          <div class="slider-head"><span>Height (Y)</span><span id="sy3dVal">1.00</span></div>
+          <input type="range" id="sy3d" min="0.05" max="5" step="0.05" value="1" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Depth (Z)</span><span id="sz3dVal">1.00</span></div>
+          <input type="range" id="sz3d" min="0.05" max="5" step="0.05" value="1" />
         </div>
         <div class="slider-row">
           <div class="slider-head"><span>Turn / Rotate</span><span id="ry3dVal">0°</span></div>
@@ -3313,12 +3317,15 @@ function updateHelper() {
     boxHelper.setFromObject(selected);
     boxHelper.visible = true;
     selPill.textContent = `Selected: ${selected.userData.label} • Tap colors or move controls`;
-    document.getElementById('sx3d').value = selected.scale.x.toFixed(1);
-    document.getElementById('sy3d').value = selected.scale.y.toFixed(1);
-    document.getElementById('sz3d').value = selected.scale.z.toFixed(1);
-    document.getElementById('sx3dVal').textContent = selected.scale.x.toFixed(1);
-    document.getElementById('sy3dVal').textContent = selected.scale.y.toFixed(1);
-    document.getElementById('sz3dVal').textContent = selected.scale.z.toFixed(1);
+    const avgScale = (selected.scale.x + selected.scale.y + selected.scale.z) / 3;
+    document.getElementById('sAll3d').value = avgScale.toFixed(2);
+    document.getElementById('sAll3dVal').textContent = avgScale.toFixed(2);
+    document.getElementById('sx3d').value = selected.scale.x.toFixed(2);
+    document.getElementById('sy3d').value = selected.scale.y.toFixed(2);
+    document.getElementById('sz3d').value = selected.scale.z.toFixed(2);
+    document.getElementById('sx3dVal').textContent = selected.scale.x.toFixed(2);
+    document.getElementById('sy3dVal').textContent = selected.scale.y.toFixed(2);
+    document.getElementById('sz3dVal').textContent = selected.scale.z.toFixed(2);
     const ry = ((Math.round(THREE.MathUtils.radToDeg(selected.rotation.y)) % 360) + 360) % 360;
     const rx = ((Math.round(THREE.MathUtils.radToDeg(selected.rotation.x)) % 360) + 360) % 360;
     document.getElementById('ry3d').value = ry;
@@ -3408,6 +3415,13 @@ document.getElementById('nudgeFwd').onclick = () => nudgeSelected(0, 0, 1);
 document.getElementById('nudgeUpY').onclick = () => nudgeSelected(0, 1, 0);
 document.getElementById('nudgeDownY').onclick = () => nudgeSelected(0, -1, 0);
 
+document.getElementById('sAll3d').oninput = (e) => {
+  if (!selected) return;
+  const v = Number(e.target.value);
+  selected.scale.set(v, v, v);
+  updateHelper();
+};
+
 ['sx3d', 'sy3d', 'sz3d'].forEach((id, axisIdx) => {
   document.getElementById(id).oninput = (e) => {
     if (!selected) return;
@@ -3415,7 +3429,7 @@ document.getElementById('nudgeDownY').onclick = () => nudgeSelected(0, -1, 0);
     if (axisIdx === 0) selected.scale.x = v;
     else if (axisIdx === 1) selected.scale.y = v;
     else selected.scale.z = v;
-    document.getElementById(id + 'Val').textContent = v.toFixed(1);
+    document.getElementById(id + 'Val').textContent = v.toFixed(2);
     updateHelper();
   };
 });
