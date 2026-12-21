@@ -652,6 +652,7 @@
           <button class="pal-tab" type="button" data-weapon3d="trident" style="padding:5px 2px; font-size:11px;">🔱 Trident</button>
           <button class="pal-tab" type="button" data-weapon3d="machinegun" style="padding:5px 2px; font-size:11px;">🔫 M-Gun</button>
           <button class="pal-tab" type="button" data-weapon3d="rocketlauncher" style="padding:5px 2px; font-size:11px;">🚀 Bazooka</button>
+          <button class="pal-tab" type="button" id="hopInTank3dBtn" data-weapon3d="tank" style="padding:6px 4px; font-size:11.5px; grid-column:span 3; background:#dcfce7; border-color:#4ade80; color:#166534; font-weight:700;">🚜 Put Inside Tank!</button>
         </div>
       </div>
 
@@ -4032,6 +4033,8 @@ function updateHelper() {
         document.querySelectorAll('#equipWeapon3dGrid [data-weapon3d]').forEach((b) => {
           b.classList.toggle('active', b.dataset.weapon3d === curW);
         });
+        const hopBtn = document.getElementById('hopInTank3dBtn');
+        if (hopBtn) hopBtn.style.display = isTank ? 'none' : 'block';
       }
     }
   } else {
@@ -4210,7 +4213,7 @@ const TANK_DRIVER_SEATS = {
   cat:          { y: 0.94, z: -0.02, scale: 0.78, col: '#f4a261' },
 };
 
-function setTankDriver(tank, driverType) {
+function setTankDriver(tank, driverType, driverColorOverride = null, driverMatOverride = null) {
   if (!tank || !tank.userData || tank.userData.type !== 'tank') return;
   if (tank.userData.tankDriverGroup) {
     tank.remove(tank.userData.tankDriverGroup);
@@ -4223,7 +4226,7 @@ function setTankDriver(tank, driverType) {
     return;
   }
   const seat = TANK_DRIVER_SEATS[driverType];
-  const { obj: driver } = buildObject3D(driverType, seat.col, 'matte');
+  const { obj: driver } = buildObject3D(driverType, driverColorOverride || seat.col, driverMatOverride || 'matte');
   // Keep driver's own colors when recoloring the tank hull
   driver.traverse((child) => {
     if (child.isMesh) {
@@ -4249,9 +4252,37 @@ document.querySelectorAll('#tankDriver3dGrid [data-driver3d]').forEach((btn) => 
 document.querySelectorAll('#equipWeapon3dGrid [data-weapon3d]').forEach((btn) => {
   btn.onclick = () => {
     if (!selected) return;
+    const wType = btn.dataset.weapon3d;
+    if (wType === 'tank') {
+      if (selected.userData.type === 'tank' || !TANK_DRIVER_SEATS[selected.userData.type]) return;
+      const oldChar = selected;
+      const d = oldChar.userData;
+      const prevWeapon = d.heldWeapon && d.heldWeapon !== 'none' ? d.heldWeapon : null;
+      const pos = oldChar.position.clone();
+      const rot = oldChar.rotation.clone();
+      const scl = oldChar.scale.clone();
+
+      // Remove standalone character and spawn a Tank right in its spot with the character inside!
+      scene.remove(oldChar);
+      disposeObject3D(oldChar);
+      shapes = shapes.filter((s) => s !== oldChar);
+
+      const { obj: tankObj } = buildObject3D('tank', '#4f772d', 'matte');
+      tankObj.position.copy(pos);
+      tankObj.rotation.copy(rot);
+      tankObj.scale.copy(scl);
+      setTankDriver(tankObj, d.type, d.colorHex || null, d.matKind || 'matte');
+      if (prevWeapon && tankObj.userData.tankDriverGroup) {
+        equipWeaponOnObject(tankObj.userData.tankDriverGroup, prevWeapon);
+      }
+      scene.add(tankObj);
+      shapes.push(tankObj);
+      selectShape(tankObj);
+      return;
+    }
     const target = selected.userData.type === 'tank' ? selected.userData.tankDriverGroup : selected;
     if (!target) return;
-    equipWeaponOnObject(target, btn.dataset.weapon3d);
+    equipWeaponOnObject(target, wType);
   };
 });
 
