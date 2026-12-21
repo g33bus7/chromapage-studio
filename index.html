@@ -743,62 +743,69 @@
 
       <div>
         <p class="sec-title">Add 3D Shapes &amp; Models</p>
+        <div id="shape3dCatTabs" style="display:grid; grid-template-columns:repeat(3,1fr); gap:4px; margin-bottom:8px;">
+          <button class="pal-tab active" type="button" data-cat3d-tab="shapes" style="padding:6px 2px; font-size:11px;">🧊 Shapes</button>
+          <button class="pal-tab" type="button" data-cat3d-tab="dinos" style="padding:6px 2px; font-size:11px;">🦖 Dinos</button>
+          <button class="pal-tab" type="button" data-cat3d-tab="unicorns" style="padding:6px 2px; font-size:11px;">🦄 Unicorns</button>
+          <button class="pal-tab" type="button" data-cat3d-tab="weapons" style="padding:6px 2px; font-size:11px;">⚔️ Weapons</button>
+          <button class="pal-tab" type="button" data-cat3d-tab="people" style="padding:6px 2px; font-size:11px;">🧑 People</button>
+          <button class="pal-tab" type="button" data-cat3d-tab="world" style="padding:6px 2px; font-size:11px;">🏠 World</button>
+        </div>
         <div class="tool-grid" id="shape3dGrid">
-          <button class="tool-btn" data-shape3d="cube"><span class="tool-emoji">🧊</span>Cube</button>
-          <button class="tool-btn" data-shape3d="sphere"><span class="tool-emoji">⚪</span>Sphere</button>
-          <button class="tool-btn" data-shape3d="cylinder"><span class="tool-emoji">🛢️</span>Cylinder</button>
-          <button class="tool-btn" data-shape3d="cone"><span class="tool-emoji">🔺</span>Cone</button>
-          <button class="tool-btn" data-shape3d="pyramid"><span class="tool-emoji">📐</span>Pyramid</button>
-          <button class="tool-btn" data-shape3d="torus"><span class="tool-emoji">🍩</span>Ring</button>
-          <button class="tool-btn" data-shape3d="slab"><span class="tool-emoji">🧱</span>Wall / Slab</button>
-          <button class="tool-btn" data-shape3d="wedge"><span class="tool-emoji">⛰️</span>Ramp</button>
-          <button class="tool-btn" data-shape3d="capsule"><span class="tool-emoji">💊</span>Capsule</button>
-          <button class="tool-btn" data-shape3d="gem"><span class="tool-emoji">💎</span>Gem</button>
-          <!-- Dinosaurs & Unicorns -->
-          <button class="tool-btn" data-shape3d="trex"><span class="tool-emoji">🦖</span>T-Rex</button>
-          <button class="tool-btn" data-shape3d="bronto"><span class="tool-emoji">🦕</span>Long-Neck</button>
-          <button class="tool-btn" data-shape3d="stego"><span class="tool-emoji">🦖</span>Stegosaurus</button>
-          <button class="tool-btn" data-shape3d="tricera"><span class="tool-emoji">🦕</span>Triceratops</button>
-          <button class="tool-btn" data-shape3d="ptero"><span class="tool-emoji">🦅</span>Pterodactyl</button>
-          <button class="tool-btn" data-shape3d="unicorn"><span class="tool-emoji">🦄</span>Unicorn</button>
-          <button class="tool-btn" data-shape3d="pegacorn"><span class="tool-emoji">🪽</span>Winged Uni</button>
-          <button class="tool-btn" data-shape3d="baby_unicorn"><span class="tool-emoji">✨</span>Baby Uni</button>
-          <!-- Robot Dinos & Robot Unicorns -->
-          <button class="tool-btn" data-shape3d="robo_trex"><span class="tool-emoji">🤖</span>Robo T-Rex</button>
-          <button class="tool-btn" data-shape3d="robo_bronto"><span class="tool-emoji">🦾</span>Robo Long-Neck</button>
-          <button class="tool-btn" data-shape3d="robo_stego"><span class="tool-emoji">⚡</span>Robo Stego</button>
-          <button class="tool-btn" data-shape3d="robo_tricera"><span class="tool-emoji">🦾</span>Robo Tricera</button>
-          <button class="tool-btn" data-shape3d="robo_unicorn"><span class="tool-emoji">🤖</span>Robo Unicorn</button>
-          <button class="tool-btn" data-shape3d="robo_pegacorn"><span class="tool-emoji">⚡</span>Cyber Wing Uni</button>
-          <!-- Animals -->
-          <button class="tool-btn" data-shape3d="dog"><span class="tool-emoji">🐶</span>Dog</button>
-          <button class="tool-btn" data-shape3d="cat"><span class="tool-emoji">🐱</span>Cat</button>
-          <button class="tool-btn" data-shape3d="fish"><span class="tool-emoji">🐟</span>Fish</button>
-          <!-- People -->
-          <button class="tool-btn" data-shape3d="person"><span class="tool-emoji">🧑</span>Person</button>
-          <button class="tool-btn" data-shape3d="robot"><span class="tool-emoji">🤖</span>Robot</button>
-          <button class="tool-btn" data-shape3d="knight"><span class="tool-emoji">👑</span>King</button>
-          <button class="tool-btn" data-shape3d="astronaut"><span class="tool-emoji">🧑‍🚀</span>Astronaut</button>
-          <!-- Objects -->
-          <button class="tool-btn" data-shape3d="car"><span class="tool-emoji">🚗</span>Car</button>
-          <button class="tool-btn" data-shape3d="tank"><span class="tool-emoji">🚜</span>Tank</button>
-          <button class="tool-btn" data-shape3d="house"><span class="tool-emoji">🏠</span>House</button>
-          <button class="tool-btn" data-shape3d="rocket"><span class="tool-emoji">🚀</span>Rocket</button>
-          <button class="tool-btn" data-shape3d="chair"><span class="tool-emoji">🪑</span>Chair</button>
-          <!-- Plants -->
-          <button class="tool-btn" data-shape3d="pine"><span class="tool-emoji">🌲</span>Pine Tree</button>
-          <button class="tool-btn" data-shape3d="oak"><span class="tool-emoji">🌳</span>Oak Tree</button>
-          <button class="tool-btn" data-shape3d="cactus"><span class="tool-emoji">🌵</span>Cactus</button>
-          <button class="tool-btn" data-shape3d="flower"><span class="tool-emoji">🌸</span>Flower</button>
+          <!-- Shapes -->
+          <button class="tool-btn" data-cat3d="shapes" data-shape3d="cube"><span class="tool-emoji">🧊</span>Cube</button>
+          <button class="tool-btn" data-cat3d="shapes" data-shape3d="sphere"><span class="tool-emoji">⚪</span>Sphere</button>
+          <button class="tool-btn" data-cat3d="shapes" data-shape3d="cylinder"><span class="tool-emoji">🛢️</span>Cylinder</button>
+          <button class="tool-btn" data-cat3d="shapes" data-shape3d="cone"><span class="tool-emoji">🔺</span>Cone</button>
+          <button class="tool-btn" data-cat3d="shapes" data-shape3d="pyramid"><span class="tool-emoji">📐</span>Pyramid</button>
+          <button class="tool-btn" data-cat3d="shapes" data-shape3d="torus"><span class="tool-emoji">🍩</span>Ring</button>
+          <button class="tool-btn" data-cat3d="shapes" data-shape3d="slab"><span class="tool-emoji">🧱</span>Wall / Slab</button>
+          <button class="tool-btn" data-cat3d="shapes" data-shape3d="wedge"><span class="tool-emoji">⛰️</span>Ramp</button>
+          <button class="tool-btn" data-cat3d="shapes" data-shape3d="capsule"><span class="tool-emoji">💊</span>Capsule</button>
+          <button class="tool-btn" data-cat3d="shapes" data-shape3d="gem"><span class="tool-emoji">💎</span>Gem</button>
+          <!-- Dinosaurs (Regular + Robot) -->
+          <button class="tool-btn" data-cat3d="dinos" data-shape3d="trex" style="display:none;"><span class="tool-emoji">🦖</span>T-Rex</button>
+          <button class="tool-btn" data-cat3d="dinos" data-shape3d="bronto" style="display:none;"><span class="tool-emoji">🦕</span>Long-Neck</button>
+          <button class="tool-btn" data-cat3d="dinos" data-shape3d="stego" style="display:none;"><span class="tool-emoji">🦖</span>Stegosaurus</button>
+          <button class="tool-btn" data-cat3d="dinos" data-shape3d="tricera" style="display:none;"><span class="tool-emoji">🦕</span>Triceratops</button>
+          <button class="tool-btn" data-cat3d="dinos" data-shape3d="ptero" style="display:none;"><span class="tool-emoji">🦅</span>Pterodactyl</button>
+          <button class="tool-btn" data-cat3d="dinos" data-shape3d="robo_trex" style="display:none;"><span class="tool-emoji">🤖</span>Robo T-Rex</button>
+          <button class="tool-btn" data-cat3d="dinos" data-shape3d="robo_bronto" style="display:none;"><span class="tool-emoji">🦾</span>Robo Long-Neck</button>
+          <button class="tool-btn" data-cat3d="dinos" data-shape3d="robo_stego" style="display:none;"><span class="tool-emoji">⚡</span>Robo Stego</button>
+          <button class="tool-btn" data-cat3d="dinos" data-shape3d="robo_tricera" style="display:none;"><span class="tool-emoji">🦾</span>Robo Tricera</button>
+          <!-- Unicorns (Regular + Robot) -->
+          <button class="tool-btn" data-cat3d="unicorns" data-shape3d="unicorn" style="display:none;"><span class="tool-emoji">🦄</span>Unicorn</button>
+          <button class="tool-btn" data-cat3d="unicorns" data-shape3d="pegacorn" style="display:none;"><span class="tool-emoji">🪽</span>Winged Uni</button>
+          <button class="tool-btn" data-cat3d="unicorns" data-shape3d="baby_unicorn" style="display:none;"><span class="tool-emoji">✨</span>Baby Uni</button>
+          <button class="tool-btn" data-cat3d="unicorns" data-shape3d="robo_unicorn" style="display:none;"><span class="tool-emoji">🤖</span>Robo Unicorn</button>
+          <button class="tool-btn" data-cat3d="unicorns" data-shape3d="robo_pegacorn" style="display:none;"><span class="tool-emoji">⚡</span>Cyber Wing Uni</button>
           <!-- Weapons -->
-          <button class="tool-btn" data-shape3d="sword"><span class="tool-emoji">⚔️</span>Sword</button>
-          <button class="tool-btn" data-shape3d="shield"><span class="tool-emoji">🛡️</span>Shield</button>
-          <button class="tool-btn" data-shape3d="wand"><span class="tool-emoji">🪄</span>Magic Wand</button>
-          <button class="tool-btn" data-shape3d="bow"><span class="tool-emoji">🏹</span>Bow</button>
-          <button class="tool-btn" data-shape3d="axe"><span class="tool-emoji">🪓</span>Battle Axe</button>
-          <button class="tool-btn" data-shape3d="trident"><span class="tool-emoji">🔱</span>Trident</button>
-          <button class="tool-btn" data-shape3d="machinegun"><span class="tool-emoji">🔫</span>Machine Gun</button>
-          <button class="tool-btn" data-shape3d="rocketlauncher"><span class="tool-emoji">🚀</span>Rocket Launcher</button>
+          <button class="tool-btn" data-cat3d="weapons" data-shape3d="sword" style="display:none;"><span class="tool-emoji">⚔️</span>Sword</button>
+          <button class="tool-btn" data-cat3d="weapons" data-shape3d="shield" style="display:none;"><span class="tool-emoji">🛡️</span>Shield</button>
+          <button class="tool-btn" data-cat3d="weapons" data-shape3d="wand" style="display:none;"><span class="tool-emoji">🪄</span>Magic Wand</button>
+          <button class="tool-btn" data-cat3d="weapons" data-shape3d="bow" style="display:none;"><span class="tool-emoji">🏹</span>Bow</button>
+          <button class="tool-btn" data-cat3d="weapons" data-shape3d="axe" style="display:none;"><span class="tool-emoji">🪓</span>Battle Axe</button>
+          <button class="tool-btn" data-cat3d="weapons" data-shape3d="trident" style="display:none;"><span class="tool-emoji">🔱</span>Trident</button>
+          <button class="tool-btn" data-cat3d="weapons" data-shape3d="machinegun" style="display:none;"><span class="tool-emoji">🔫</span>Machine Gun</button>
+          <button class="tool-btn" data-cat3d="weapons" data-shape3d="rocketlauncher" style="display:none;"><span class="tool-emoji">🚀</span>Rocket Launcher</button>
+          <!-- People & Pets -->
+          <button class="tool-btn" data-cat3d="people" data-shape3d="person" style="display:none;"><span class="tool-emoji">🧑</span>Person</button>
+          <button class="tool-btn" data-cat3d="people" data-shape3d="robot" style="display:none;"><span class="tool-emoji">🤖</span>Robot</button>
+          <button class="tool-btn" data-cat3d="people" data-shape3d="knight" style="display:none;"><span class="tool-emoji">👑</span>King</button>
+          <button class="tool-btn" data-cat3d="people" data-shape3d="astronaut" style="display:none;"><span class="tool-emoji">🧑‍🚀</span>Astronaut</button>
+          <button class="tool-btn" data-cat3d="people" data-shape3d="dog" style="display:none;"><span class="tool-emoji">🐶</span>Dog</button>
+          <button class="tool-btn" data-cat3d="people" data-shape3d="cat" style="display:none;"><span class="tool-emoji">🐱</span>Cat</button>
+          <button class="tool-btn" data-cat3d="people" data-shape3d="fish" style="display:none;"><span class="tool-emoji">🐟</span>Fish</button>
+          <!-- World (Vehicles, Buildings & Plants) -->
+          <button class="tool-btn" data-cat3d="world" data-shape3d="car" style="display:none;"><span class="tool-emoji">🚗</span>Car</button>
+          <button class="tool-btn" data-cat3d="world" data-shape3d="tank" style="display:none;"><span class="tool-emoji">🚜</span>Tank</button>
+          <button class="tool-btn" data-cat3d="world" data-shape3d="house" style="display:none;"><span class="tool-emoji">🏠</span>House</button>
+          <button class="tool-btn" data-cat3d="world" data-shape3d="rocket" style="display:none;"><span class="tool-emoji">🚀</span>Rocket</button>
+          <button class="tool-btn" data-cat3d="world" data-shape3d="chair" style="display:none;"><span class="tool-emoji">🪑</span>Chair</button>
+          <button class="tool-btn" data-cat3d="world" data-shape3d="pine" style="display:none;"><span class="tool-emoji">🌲</span>Pine Tree</button>
+          <button class="tool-btn" data-cat3d="world" data-shape3d="oak" style="display:none;"><span class="tool-emoji">🌳</span>Oak Tree</button>
+          <button class="tool-btn" data-cat3d="world" data-shape3d="cactus" style="display:none;"><span class="tool-emoji">🌵</span>Cactus</button>
+          <button class="tool-btn" data-cat3d="world" data-shape3d="flower" style="display:none;"><span class="tool-emoji">🌸</span>Flower</button>
         </div>
       </div>
 
@@ -4644,7 +4651,19 @@ function animate() {
   renderer.render(scene, camera);
 }
 
-// Wire 3D Left Sidebar Controls
+// Wire 3D Category Tabs & Left Sidebar Controls
+document.querySelectorAll('#shape3dCatTabs [data-cat3d-tab]').forEach((tab) => {
+  tab.onclick = () => {
+    const cat = tab.dataset.cat3dTab;
+    document.querySelectorAll('#shape3dCatTabs [data-cat3d-tab]').forEach((t) => {
+      t.classList.toggle('active', t === tab);
+    });
+    document.querySelectorAll('#shape3dGrid .tool-btn[data-cat3d]').forEach((b) => {
+      b.style.display = b.dataset.cat3d === cat ? '' : 'none';
+    });
+  };
+});
+
 document.querySelectorAll('#shape3dGrid .tool-btn[data-shape3d]').forEach((btn) => {
   btn.onclick = () => {
     addShape(btn.dataset.shape3d);
