@@ -904,9 +904,9 @@
           <button class="pal-tab" data-bstyle="flat" type="button">🗺️ Flat 3D Floor Map</button>
         </div>
         <div class="palette-tabs" id="build3dDetailTabs" style="margin:0;">
-          <button class="pal-tab" data-bdetail="high" type="button">High (80×60)</button>
-          <button class="pal-tab active" data-bdetail="ultra" type="button">Ultra (120×90)</button>
-          <button class="pal-tab" data-bdetail="extreme" type="button">Extreme (160×120)</button>
+          <button class="pal-tab active" data-bdetail="max" type="button">✨ Max HD Relief</button>
+          <button class="pal-tab" data-bdetail="extreme" type="button">Extreme (200×150)</button>
+          <button class="pal-tab" data-bdetail="ultra" type="button">Ultra (120×90)</button>
         </div>
         <label class="toggle-row" style="font-size:12.5px;">
           <span>✨ Add Matching 3D Models</span>
@@ -2848,7 +2848,7 @@
 
   // ---------- Build 3D From My Album Picker ----------
   let build3dStyle = 'standing';
-  let build3dDetail = 'ultra';
+  let build3dDetail = 'max';
   document.querySelectorAll('#build3dStyleTabs .pal-tab').forEach((btn) => {
     btn.onclick = () => {
       build3dStyle = btn.dataset.bstyle;
@@ -3495,19 +3495,125 @@ function pickMatchingModelsForTitle(title) {
   return ['oak', 'flower', 'person'];
 }
 
-function buildFromImage(imgUrl, title = '', mode = 'standing', addModels = true, detail = 'ultra') {
+function buildFromImage(imgUrl, title = '', mode = 'standing', addModels = true, detail = 'max') {
   init3D();
   const img = new Image();
   img.crossOrigin = 'anonymous';
   img.onload = () => {
     clearAll3DShapes();
 
+    const totalW = 10.6;
+    const totalH = totalW * (3 / 4);
+
+    if (detail === 'max') {
+      // Full-resolution 1200x900 texture + dense 240x180 (43,200 vertex) 3D sculpted relief!
+      const texCanvas = document.createElement('canvas');
+      texCanvas.width = 1200; texCanvas.height = 900;
+      const tctx = texCanvas.getContext('2d', { willReadFrequently: true });
+      tctx.fillStyle = '#ffffff';
+      tctx.fillRect(0, 0, 1200, 900);
+      tctx.drawImage(img, 0, 0, 1200, 900);
+
+      const segX = 240, segY = 180;
+      const hCanvas = document.createElement('canvas');
+      hCanvas.width = segX + 1; hCanvas.height = segY + 1;
+      const hctx = hCanvas.getContext('2d', { willReadFrequently: true });
+      hctx.drawImage(texCanvas, 0, 0, segX + 1, segY + 1);
+      const hdata = hctx.getImageData(0, 0, segX + 1, segY + 1).data;
+
+      const geo = new THREE.PlaneGeometry(totalW, totalH, segX, segY);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const px = i * 4;
+        const R = hdata[px], G = hdata[px + 1], B = hdata[px + 2];
+        const lum = (0.299 * R + 0.587 * G + 0.114 * B) / 255;
+        // Raise colored areas and carve crisp dark ink lines/details in 3D relief
+        const isBg = (R > 244 && G > 244 && B > 244);
+        const z = isBg ? 0.0 : (0.14 + (1 - lum) * 0.48);
+        pos.setZ(i, z);
+      }
+      geo.computeVertexNormals();
+
+      const tex = new THREE.CanvasTexture(texCanvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      tex.needsUpdate = true;
+
+      const frontMat = new THREE.MeshStandardMaterial({
+        map: tex,
+        roughness: currentMatKind === 'glossy' ? 0.18 : currentMatKind === 'metal' ? 0.28 : 0.68,
+        metalness: currentMatKind === 'metal' ? 0.65 : 0.04
+      });
+
+      const group = new THREE.Group();
+      const relief = new THREE.Mesh(geo, frontMat);
+      relief.receiveShadow = true;
+      relief.castShadow = true;
+      relief.position.z = 0.18;
+      relief.userData.primaryColor = false;
+      group.add(relief);
+
+      // Solid sculpted 3D frame backing so it looks awesome from every angle
+      const backing = new THREE.Mesh(
+        new THREE.BoxGeometry(totalW + 0.16, totalH + 0.16, 0.34),
+        createMaterial('#ebe4d6', 'matte')
+      );
+      backing.castShadow = true;
+      backing.receiveShadow = true;
+      backing.userData.primaryColor = false;
+      backing.userData.fixedColor = '#ebe4d6';
+      group.add(backing);
+
+      if (mode === 'flat') {
+        group.rotation.x = -Math.PI / 2;
+        group.position.set(0, 0.18, 0);
+      } else {
+        group.position.set(0, totalH / 2 + 0.08, -1.6);
+      }
+
+      group.userData = {
+        type: 'maxRelief',
+        label: `${title || 'Album'} Max HD 3D`,
+        colorHex: '#ffffff',
+        matKind: currentMatKind,
+        primaryColor: false,
+        isVoxelSculpture: true
+      };
+      scene.add(group);
+      shapes.push(group);
+
+      if (addModels) {
+        const picks = pickMatchingModelsForTitle(title);
+        const offsets = mode === 'flat'
+          ? [[-6.2, 0, 2.2], [6.2, 0, 2.2], [0, 0, 4.8]]
+          : [[-3.6, 0, 1.5], [3.6, 0, 1.5], [0, 0, 2.5]];
+        picks.forEach((modelType, idx) => {
+          const [mx, my, mz] = offsets[idx % offsets.length];
+          const { obj, baseY } = buildObject3D(modelType, currentColor, currentMatKind);
+          obj.position.set(mx, my + baseY, mz);
+          scene.add(obj);
+          shapes.push(obj);
+        });
+      }
+
+      if (mode === 'flat') {
+        camera.position.set(0, 11.5, 11.5);
+        controls.target.set(0, 0.5, 0);
+      } else {
+        camera.position.set(0, 5.6, 12.8);
+        controls.target.set(0, 3.8, -0.4);
+      }
+      controls.update();
+      selectShape(null);
+      selPill.textContent = `Built "${title || 'Album Photo'}" in Max HD 3D Relief (1200×900)!`;
+      return;
+    }
+
     const gridPresets = {
-      high: { cols: 80, rows: 60 },
       ultra: { cols: 120, rows: 90 },
-      extreme: { cols: 160, rows: 120 }
+      extreme: { cols: 200, rows: 150 }
     };
-    const { cols, rows } = gridPresets[detail] || gridPresets.ultra;
+    const { cols, rows } = gridPresets[detail] || gridPresets.extreme;
 
     const off = document.createElement('canvas');
     off.width = cols; off.height = rows;
@@ -3531,14 +3637,12 @@ function buildFromImage(imgUrl, title = '', mode = 'standing', addModels = true,
       }
     }
 
-    const totalW = 10.6;
     const step = totalW / cols;
-    const boxGeo = new THREE.BoxGeometry(step * 1.01, step * 1.01, step * 1.01);
+    const boxGeo = new THREE.BoxGeometry(step * 1.02, step * 1.02, step * 1.02);
     const mat = createMaterial('#ffffff', currentMatKind);
 
     if (cells.length > 0) {
       const inst = new THREE.InstancedMesh(boxGeo, mat, cells.length);
-      // Keep shadow casting fast on tablets at extreme counts
       inst.castShadow = cells.length <= 6500;
       inst.receiveShadow = true;
 
@@ -3546,8 +3650,7 @@ function buildFromImage(imgUrl, title = '', mode = 'standing', addModels = true,
       const col = new THREE.Color();
 
       cells.forEach(({ r, c, R, G, B, lum }, idx) => {
-        // Pronounced 3D relief so lines and details pop out crisply
-        const depthScale = 1.6 + (1 - lum) * 3.8;
+        const depthScale = 1.8 + (1 - lum) * 4.5;
         const x = (c - (cols - 1) / 2) * step;
         if (mode === 'flat') {
           const z = (r - (rows - 1) / 2) * step;
