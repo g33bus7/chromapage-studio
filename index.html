@@ -903,6 +903,11 @@
           <button class="pal-tab active" data-bstyle="standing" type="button">🧱 Standing 3D Sculpture</button>
           <button class="pal-tab" data-bstyle="flat" type="button">🗺️ Flat 3D Floor Map</button>
         </div>
+        <div class="palette-tabs" id="build3dDetailTabs" style="margin:0;">
+          <button class="pal-tab" data-bdetail="med" type="button">Medium</button>
+          <button class="pal-tab active" data-bdetail="high" type="button">High Detail</button>
+          <button class="pal-tab" data-bdetail="ultra" type="button">Ultra Fine</button>
+        </div>
         <label class="toggle-row" style="font-size:12.5px;">
           <span>✨ Add Matching 3D Models</span>
           <input type="checkbox" id="addMatchingModels3d" checked />
@@ -2843,10 +2848,17 @@
 
   // ---------- Build 3D From My Album Picker ----------
   let build3dStyle = 'standing';
+  let build3dDetail = 'high';
   document.querySelectorAll('#build3dStyleTabs .pal-tab').forEach((btn) => {
     btn.onclick = () => {
       build3dStyle = btn.dataset.bstyle;
       document.querySelectorAll('#build3dStyleTabs .pal-tab').forEach((b) => b.classList.toggle('active', b === btn));
+    };
+  });
+  document.querySelectorAll('#build3dDetailTabs .pal-tab').forEach((btn) => {
+    btn.onclick = () => {
+      build3dDetail = btn.dataset.bdetail;
+      document.querySelectorAll('#build3dDetailTabs .pal-tab').forEach((b) => b.classList.toggle('active', b === btn));
     };
   });
 
@@ -2873,7 +2885,7 @@
           document.getElementById('album3dModal').classList.remove('open');
           if (window.Chroma3D) {
             const addModels = document.getElementById('addMatchingModels3d').checked;
-            window.Chroma3D.buildFromImage(item.thumbData, item.title || '', build3dStyle, addModels);
+            window.Chroma3D.buildFromImage(item.thumbData, item.title || '', build3dStyle, addModels, build3dDetail);
           }
         };
         grid.appendChild(card);
@@ -2899,7 +2911,7 @@
       document.getElementById('album3dModal').classList.remove('open');
       if (window.Chroma3D) {
         const addModels = document.getElementById('addMatchingModels3d').checked;
-        window.Chroma3D.buildFromImage(reader.result, file.name || 'Photo', build3dStyle, addModels);
+        window.Chroma3D.buildFromImage(reader.result, file.name || 'Photo', build3dStyle, addModels, build3dDetail);
       }
     };
     reader.readAsDataURL(file);
@@ -3470,14 +3482,20 @@ function pickMatchingModelsForTitle(title) {
   return ['oak', 'flower', 'person'];
 }
 
-function buildFromImage(imgUrl, title = '', mode = 'standing', addModels = true) {
+function buildFromImage(imgUrl, title = '', mode = 'standing', addModels = true, detail = 'high') {
   init3D();
   const img = new Image();
   img.crossOrigin = 'anonymous';
   img.onload = () => {
     clearAll3DShapes();
 
-    const cols = 20, rows = 15;
+    const gridPresets = {
+      med: { cols: 36, rows: 27 },
+      high: { cols: 56, rows: 42 },
+      ultra: { cols: 76, rows: 57 }
+    };
+    const { cols, rows } = gridPresets[detail] || gridPresets.high;
+
     const off = document.createElement('canvas');
     off.width = cols; off.height = rows;
     const octx = off.getContext('2d', { willReadFrequently: true });
@@ -3486,54 +3504,75 @@ function buildFromImage(imgUrl, title = '', mode = 'standing', addModels = true)
     octx.drawImage(img, 0, 0, cols, rows);
     const data = octx.getImageData(0, 0, cols, rows).data;
 
-    // Count colored vs dark pixels so both colored artworks and line drawings build nicely
     const cells = [];
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const i = (r * cols + c) * 4;
         const R = data[i], G = data[i + 1], B = data[i + 2], A = data[i + 3];
         if (A < 40) continue;
-        // Skip pure white background
-        if (R > 236 && G > 236 && B > 236) continue;
-        const hex = '#' + [R, G, B].map((v) => v.toString(16).padStart(2, '0')).join('');
+        // Skip pure white background so sculpture has crisp silhouette
+        if (R > 240 && G > 240 && B > 240) continue;
         const lum = (0.299 * R + 0.587 * G + 0.114 * B) / 255;
-        cells.push({ r, c, hex, lum });
+        cells.push({ r, c, R, G, B, lum });
       }
     }
 
-    const step = 0.52;
-    const sharedBox = new THREE.BoxGeometry(step * 0.96, step * 0.96, step * 0.96);
+    // Keep overall sculpture ~10.4 units wide while shrinking each 3D pixel proportionally!
+    const totalW = 10.4;
+    const step = totalW / cols;
+    const boxGeo = new THREE.BoxGeometry(step * 0.98, step * 0.98, step * 0.98);
+    // White base material so per-instance RGB colors render accurately
+    const mat = createMaterial('#ffffff', currentMatKind);
 
-    cells.forEach(({ r, c, hex, lum }) => {
-      const mat = createMaterial(hex, currentMatKind);
-      const mesh = new THREE.Mesh(sharedBox, mat);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      const depthBoost = 0.85 + (1 - lum) * 0.85;
+    if (cells.length > 0) {
+      const inst = new THREE.InstancedMesh(boxGeo, mat, cells.length);
+      inst.castShadow = true;
+      inst.receiveShadow = true;
 
-      const x = (c - (cols - 1) / 2) * step;
-      if (mode === 'flat') {
-        const z = (r - (rows - 1) / 2) * step;
-        const h = step * depthBoost;
-        mesh.scale.set(1, depthBoost, 1);
-        mesh.position.set(x, h / 2, z);
-      } else {
-        const y = (rows - 1 - r) * step + step * 0.5;
-        mesh.scale.set(1, 1, depthBoost);
-        mesh.position.set(x, y, -1.6);
-      }
+      const dummy = new THREE.Object3D();
+      const col = new THREE.Color();
 
-      mesh.userData = { type: 'cube', label: '3D Block', colorHex: hex, matKind: currentMatKind, primaryColor: true };
-      scene.add(mesh);
-      shapes.push(mesh);
-    });
+      cells.forEach(({ r, c, R, G, B, lum }, idx) => {
+        const depthScale = 1.0 + (1 - lum) * 2.2;
+        const x = (c - (cols - 1) / 2) * step;
+        if (mode === 'flat') {
+          const z = (r - (rows - 1) / 2) * step;
+          dummy.scale.set(1, depthScale, 1);
+          dummy.position.set(x, (step * depthScale) / 2, z);
+        } else {
+          const y = (rows - 1 - r) * step + step * 0.5;
+          dummy.scale.set(1, 1, depthScale);
+          dummy.position.set(x, y, -1.6);
+        }
+        dummy.updateMatrix();
+        inst.setMatrixAt(idx, dummy.matrix);
+        col.setRGB(R / 255, G / 255, B / 255);
+        inst.setColorAt(idx, col);
+      });
 
-    // Place matching 3D Models in front / beside the sculpture!
+      inst.instanceMatrix.needsUpdate = true;
+      if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+      inst.computeBoundingSphere();
+
+      inst.userData = {
+        type: 'voxelSculpture',
+        label: `${title || 'Album'} 3D Sculpture`,
+        colorHex: '#ffffff',
+        fixedColor: '#ffffff',
+        matKind: currentMatKind,
+        primaryColor: false,
+        isVoxelSculpture: true
+      };
+      scene.add(inst);
+      shapes.push(inst);
+    }
+
+    // Place matching 3D Models in front / beside the sculpture
     if (addModels) {
       const picks = pickMatchingModelsForTitle(title);
       const offsets = mode === 'flat'
-        ? [[-5.6, 0, 2.2], [5.6, 0, 2.2], [0, 0, 4.6]]
-        : [[-3.4, 0, 1.4], [3.4, 0, 1.4], [0, 0, 2.4]];
+        ? [[-6.2, 0, 2.2], [6.2, 0, 2.2], [0, 0, 4.8]]
+        : [[-3.6, 0, 1.5], [3.6, 0, 1.5], [0, 0, 2.5]];
       picks.forEach((modelType, idx) => {
         const [mx, my, mz] = offsets[idx % offsets.length];
         const { obj, baseY } = buildObject3D(modelType, currentColor, currentMatKind);
@@ -3543,17 +3582,16 @@ function buildFromImage(imgUrl, title = '', mode = 'standing', addModels = true)
       });
     }
 
-    // Frame camera nicely on the new 3D creation
     if (mode === 'flat') {
       camera.position.set(0, 11.5, 11.5);
       controls.target.set(0, 0.5, 0);
     } else {
-      camera.position.set(0, 6.2, 13.2);
-      controls.target.set(0, 3.4, -0.4);
+      camera.position.set(0, 5.8, 13.0);
+      controls.target.set(0, 3.6, -0.4);
     }
     controls.update();
     selectShape(null);
-    selPill.textContent = `Built "${title || 'Album Photo'}" in 3D (${shapes.length} shapes & models)!`;
+    selPill.textContent = `Built "${title || 'Album Photo'}" (${cells.length.toLocaleString()} crisp 3D pixels)!`;
   };
   img.src = imgUrl;
 }
