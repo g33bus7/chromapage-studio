@@ -684,6 +684,7 @@
           <button class="nudge-btn" id="nudgeFwd" title="Move Forward">▼ Fwd</button>
           <button class="nudge-btn" id="nudgeRight" title="Move Right">▶ Right</button>
         </div>
+        <button class="btn" id="del3dTopBtn" type="button" style="width:100%; justify-content:center; color:#b33a22; border-color:#e8b4a8; background:#fff6f4;">🗑️ Delete Selected Shape</button>
         <label class="toggle-row">
           <span>Snap to Grid</span>
           <input type="checkbox" id="snap3dGrid" checked />
@@ -3458,13 +3459,15 @@ document.querySelectorAll('#mat3dTabs .pal-tab').forEach((btn) => {
 
 document.getElementById('dup3dBtn').onclick = () => duplicateSelected(false);
 document.getElementById('stack3dBtn').onclick = () => duplicateSelected(true);
-document.getElementById('del3dBtn').onclick = () => {
+function deleteSelected3D() {
   if (!selected) return;
   scene.remove(selected);
   disposeObject3D(selected);
   shapes = shapes.filter((s) => s !== selected);
   selectShape(shapes.length ? shapes[shapes.length - 1] : null);
-};
+}
+document.getElementById('del3dBtn').onclick = deleteSelected3D;
+document.getElementById('del3dTopBtn').onclick = deleteSelected3D;
 function clearAll3DShapes() {
   shapes.forEach((s) => {
     scene.remove(s);
