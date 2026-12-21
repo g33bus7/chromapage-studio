@@ -637,6 +637,7 @@
     <!-- 3D Builder Left Controls -->
     <div id="panel3dControls" style="display:none; flex-direction:column; gap:14px;">
       <button class="btn btn-primary" id="buildFromAlbum3dBtn" style="width:100%; justify-content:center; font-size:13.5px; min-height:42px;" title="Turn any picture from My Album into 3D shapes and models">📚 Build From My Album</button>
+      <button class="btn" id="ideas3dBtn" type="button" style="width:100%; justify-content:center; font-size:13.5px; min-height:42px; background:#e0f2fe; border-color:#38bdf8; color:#0369a1;" title="Get a 3D building idea with a hologram outline guide">💡 Ideas</button>
 
       <div>
         <p class="sec-title">Add 3D Shapes &amp; Models</p>
@@ -763,6 +764,11 @@
   <!-- 3D Studio Stage -->
   <section class="stage-3d" id="stage3d" style="display:none;">
     <div class="sel-pill" id="sel3dPill">Tap a shape to select • Drag to spin camera</div>
+    <div class="lock-banner" id="holoBanner" style="top:54px; background:#0284c7;">
+      <span id="holoBannerText">💡 Hologram: Mini Castle • 0 / 10</span>
+      <button type="button" id="toggleHoloVisBtn">Hide</button>
+      <button type="button" id="clearHoloBtn">✕ Stop</button>
+    </div>
     <div id="mount3d"></div>
     <div class="stage-hud">
       <button class="hud-btn" id="resetCam3dBtn" title="Reset 3D Camera" style="width:auto; padding:0 12px; border-radius:999px; font-size:12px;">🎥 Reset View</button>
@@ -930,6 +936,32 @@
         <div style="font-size:38px; margin-bottom:10px;">📚</div>
         <div style="font-weight:700; color:var(--ink); margin-bottom:4px;">No photos in My Album yet</div>
         <div>Color or draw a picture first (or tap <strong>📷 Pick Device Photo</strong> above) to build it in 3D!</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 3D Building Ideas Modal -->
+<div class="modal-backdrop" id="ideas3dModal">
+  <div class="modal inspo-modal">
+    <div class="modal-head">
+      <h2>💡 3D Build Idea</h2>
+      <button class="btn" id="closeIdeas3dBtn" type="button">✕ Close</button>
+    </div>
+    <div class="modal-body" style="display:flex; flex-direction:column; align-items:center; gap:14px; text-align:center;">
+      <div id="idea3dEmoji" style="font-size:62px; line-height:1;">🏰</div>
+      <div id="idea3dTitle" style="font-family:'Fraunces',serif; font-size:24px; font-weight:700;">Mini Castle</div>
+      <div id="idea3dDesc" style="font-size:14px; color:var(--ink-muted); max-width:400px; line-height:1.5;">
+        Build a fortress with 4 corner towers, pointed roofs, and a castle gate using the glowing 3D hologram guide!
+      </div>
+      <div class="badge-count" id="idea3dCount" style="font-size:12.5px; padding:5px 12px; background:#e0f2fe; color:#0369a1;">10 blocks to place</div>
+      <div style="font-size:12px; color:var(--ink-muted); background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:9px 12px; width:100%;">
+        ✨ A bold glowing <strong>3D hologram outline</strong> will appear on the floor—tap any glowing hologram block (or move your own blocks into it) to build it!
+      </div>
+      <div class="done-actions" style="margin-top:4px;">
+        <button class="btn btn-done" id="acceptIdea3dBtn" type="button" style="grid-column: span 2; min-height:44px; font-size:14.5px;">✅ Yes, Show Hologram &amp; Build It!</button>
+        <button class="btn" id="nextIdea3dBtn" type="button">🔄 Different Idea</button>
+        <button class="btn" id="declineIdea3dBtn" type="button">No Thanks</button>
       </div>
     </div>
   </div>
@@ -2899,6 +2931,7 @@
 
     fireworksRaf = requestAnimationFrame(step);
   }
+  window.launchFireworksCelebration = launchFireworksCelebration;
 
   document.getElementById('completePhotoBtn').onclick = async () => {
     const titleVal = document.getElementById('doneTitleInput').value.trim();
@@ -3361,7 +3394,7 @@ function init3D() {
   boxHelper.visible = false;
   scene.add(boxHelper);
 
-  // Tap-to-select (recursive for composite models; ignores orbit drags > 8px)
+  // Tap-to-select real shapes, OR tap a glowing hologram slot to snap a block right into it!
   let downX = 0, downY = 0;
   renderer.domElement.addEventListener('pointerdown', (e) => {
     downX = e.clientX; downY = e.clientY;
@@ -3375,7 +3408,20 @@ function init3D() {
     );
     raycaster.setFromCamera(ndc, camera);
     const hits = raycaster.intersectObjects(shapes, true);
-    selectShape(hits.length ? findRootShape(hits[0].object) : null);
+    if (hits.length) {
+      selectShape(findRootShape(hits[0].object));
+      return;
+    }
+    if (holoGroup && holoGroup.visible && holoSlots.length) {
+      const openMeshes = holoSlots.filter((s) => !s.filled).map((s) => s.ghostMesh);
+      const hHits = raycaster.intersectObjects(openMeshes, false);
+      if (hHits.length) {
+        const slot = holoSlots.find((s) => s.ghostMesh === hHits[0].object);
+        if (slot) fillHoloSlot(slot);
+        return;
+      }
+    }
+    selectShape(null);
   });
 
   window.addEventListener('resize', resize3D);
@@ -3847,14 +3893,303 @@ window.Chroma3D = {
   captureDataUrl() {
     if (!renderer || !scene || !camera) return '';
     const wasVisible = boxHelper.visible;
+    const holoWasVis = holoGroup ? holoGroup.visible : false;
     boxHelper.visible = false;
+    if (holoGroup) holoGroup.visible = false;
     renderer.render(scene, camera);
     const dataUrl = renderer.domElement.toDataURL('image/png');
     boxHelper.visible = wasVisible;
+    if (holoGroup) holoGroup.visible = holoWasVis;
     renderer.render(scene, camera);
     return dataUrl;
   }
 };
+
+// ---------- 3D Ideas & Bold-Outline Hologram Blueprint System ----------
+const BLUEPRINTS_3D = [
+  {
+    emoji: '🏰',
+    title: 'Mini Castle',
+    desc: 'Build a medieval fortress with 4 tall corner towers, pointed roofs, castle walls, and a grand front archway.',
+    pieces: [
+      { type: 'cylinder', x: -2, y: 1.1, z: -2, sx: 1, sy: 2, sz: 1, col: '#94a3b8' },
+      { type: 'cylinder', x: 2, y: 1.1, z: -2, sx: 1, sy: 2, sz: 1, col: '#94a3b8' },
+      { type: 'cylinder', x: -2, y: 1.1, z: 2, sx: 1, sy: 2, sz: 1, col: '#94a3b8' },
+      { type: 'cylinder', x: 2, y: 1.1, z: 2, sx: 1, sy: 2, sz: 1, col: '#94a3b8' },
+      { type: 'cone', x: -2, y: 2.75, z: -2, sx: 1.1, sy: 1, sz: 1.1, col: '#e63946' },
+      { type: 'cone', x: 2, y: 2.75, z: -2, sx: 1.1, sy: 1, sz: 1.1, col: '#e63946' },
+      { type: 'cone', x: -2, y: 2.75, z: 2, sx: 1.1, sy: 1, sz: 1.1, col: '#e63946' },
+      { type: 'cone', x: 2, y: 2.75, z: 2, sx: 1.1, sy: 1, sz: 1.1, col: '#e63946' },
+      { type: 'cube', x: 0, y: 0.75, z: -2, sx: 3.4, sy: 1.5, sz: 0.5, col: '#cbd5e1' },
+      { type: 'cube', x: -2, y: 0.75, z: 0, sx: 0.5, sy: 1.5, sz: 3.4, col: '#cbd5e1' },
+      { type: 'cube', x: 2, y: 0.75, z: 0, sx: 0.5, sy: 1.5, sz: 3.4, col: '#cbd5e1' },
+      { type: 'cube', x: 0, y: 1.25, z: 0, sx: 1.8, sy: 2.5, sz: 1.8, col: '#64748b' },
+      { type: 'pyramid', x: 0, y: 3.05, z: 0, sx: 2.1, sy: 1.2, sz: 2.1, col: '#f2b705' }
+    ]
+  },
+  {
+    emoji: '🚀',
+    title: 'Launchpad Rocket',
+    desc: 'Construct a towering space rocket sitting on a launchpad with boosters, fuselage, nose cone, and fuel tanks!',
+    pieces: [
+      { type: 'slab', x: 0, y: 0.14, z: 0, sx: 2.2, sy: 1, sz: 2.2, col: '#64748b' },
+      { type: 'cylinder', x: 0, y: 1.35, z: 0, sx: 1.3, sy: 2.0, sz: 1.3, col: '#f8fafc' },
+      { type: 'cylinder', x: 0, y: 3.1, z: 0, sx: 1.2, sy: 1.2, sz: 1.2, col: '#e63946' },
+      { type: 'cone', x: 0, y: 4.4, z: 0, sx: 1.15, sy: 1.4, sz: 1.15, col: '#e63946' },
+      { type: 'cylinder', x: -1.1, y: 1.0, z: 0, sx: 0.65, sy: 1.4, sz: 0.65, col: '#f4a261' },
+      { type: 'cylinder', x: 1.1, y: 1.0, z: 0, sx: 0.65, sy: 1.4, sz: 0.65, col: '#f4a261' },
+      { type: 'cone', x: -1.1, y: 2.1, z: 0, sx: 0.65, sy: 0.7, sz: 0.65, col: '#d95d39' },
+      { type: 'cone', x: 1.1, y: 2.1, z: 0, sx: 0.65, sy: 0.7, sz: 0.65, col: '#d95d39' },
+      { type: 'sphere', x: 0, y: 2.6, z: 0.6, sx: 0.45, sy: 0.45, sz: 0.25, col: '#38bdf8' }
+    ]
+  },
+  {
+    emoji: '🏠',
+    title: 'Cozy Cabin & Yard',
+    desc: 'Build a warm cabin with a pitched roof, chimney, front porch, and trees in the yard.',
+    pieces: [
+      { type: 'slab', x: 0, y: 0.14, z: 0, sx: 2.4, sy: 0.8, sz: 2.4, col: '#52b788' },
+      { type: 'cube', x: 0, y: 1.0, z: 0, sx: 2.8, sy: 1.6, sz: 2.2, col: '#b08968' },
+      { type: 'pyramid', x: 0, y: 2.45, z: 0, sx: 3.1, sy: 1.4, sz: 2.8, col: '#d95d39' },
+      { type: 'cube', x: 0.85, y: 2.55, z: -0.45, sx: 0.45, sy: 1.2, sz: 0.45, col: '#64748b' },
+      { type: 'cube', x: 0, y: 0.75, z: 1.12, sx: 0.65, sy: 1.1, sz: 0.12, col: '#7f5539' },
+      { type: 'cube', x: -0.85, y: 1.1, z: 1.12, sx: 0.55, sy: 0.55, sz: 0.12, col: '#93c5fd' },
+      { type: 'cube', x: 0.85, y: 1.1, z: 1.12, sx: 0.55, sy: 0.55, sz: 0.12, col: '#93c5fd' },
+      { type: 'pine', x: -2.4, y: 0, z: 1.0, sx: 1, sy: 1, sz: 1, col: '#2d6a4f' },
+      { type: 'oak', x: 2.4, y: 0, z: 0.8, sx: 1, sy: 1, sz: 1, col: '#40916c' }
+    ]
+  },
+  {
+    emoji: '🤖',
+    title: 'Giant Mega-Bot',
+    desc: 'Assemble a towering blocky giant robot with glowing chest core, big boots, shoulder cannons, and antenna!',
+    pieces: [
+      { type: 'cube', x: -0.75, y: 0.3, z: 0, sx: 0.8, sy: 0.6, sz: 1.1, col: '#3d405b' },
+      { type: 'cube', x: 0.75, y: 0.3, z: 0, sx: 0.8, sy: 0.6, sz: 1.1, col: '#3d405b' },
+      { type: 'cylinder', x: -0.75, y: 1.25, z: 0, sx: 0.6, sy: 1.3, sz: 0.6, col: '#64748b' },
+      { type: 'cylinder', x: 0.75, y: 1.25, z: 0, sx: 0.6, sy: 1.3, sz: 0.6, col: '#64748b' },
+      { type: 'cube', x: 0, y: 2.6, z: 0, sx: 2.2, sy: 1.6, sz: 1.2, col: '#457b9d' },
+      { type: 'gem', x: 0, y: 2.6, z: 0.65, sx: 0.6, sy: 0.6, sz: 0.4, col: '#06d6a0' },
+      { type: 'cube', x: -1.65, y: 2.4, z: 0, sx: 0.7, sy: 1.5, sz: 0.7, col: '#e63946' },
+      { type: 'cube', x: 1.65, y: 2.4, z: 0, sx: 0.7, sy: 1.5, sz: 0.7, col: '#e63946' },
+      { type: 'cube', x: 0, y: 4.0, z: 0, sx: 1.2, sy: 1.1, sz: 1.1, col: '#457b9d' },
+      { type: 'cone', x: 0, y: 4.9, z: 0, sx: 0.4, sy: 0.7, sz: 0.4, col: '#f2b705' }
+    ]
+  },
+  {
+    emoji: '🌉',
+    title: 'Grand Arch Bridge',
+    desc: 'Build a sturdy bridge over a blue river with ramps on both sides and twin support towers.',
+    pieces: [
+      { type: 'slab', x: 0, y: 0.1, z: 0, sx: 2.6, sy: 0.4, sz: 2.2, col: '#0096c7' },
+      { type: 'cube', x: -1.8, y: 0.9, z: 0, sx: 0.8, sy: 1.8, sz: 1.8, col: '#94a3b8' },
+      { type: 'cube', x: 1.8, y: 0.9, z: 0, sx: 0.8, sy: 1.8, sz: 1.8, col: '#94a3b8' },
+      { type: 'slab', x: 0, y: 1.75, z: 0, sx: 2.1, sy: 0.9, sz: 1.3, col: '#d95d39' },
+      { type: 'wedge', x: -3.2, y: 0.85, z: 0, sx: 1.7, sy: 1.7, sz: 1.7, col: '#e76f51' },
+      { type: 'wedge', x: 3.2, y: 0.85, z: 0, sx: 1.7, sy: 1.7, sz: 1.7, col: '#e76f51', ry: Math.PI },
+      { type: 'cylinder', x: -1.8, y: 2.7, z: -0.75, sx: 0.35, sy: 1.8, sz: 0.35, col: '#e63946' },
+      { type: 'cylinder', x: 1.8, y: 2.7, z: -0.75, sx: 0.35, sy: 1.8, sz: 0.35, col: '#e63946' }
+    ]
+  },
+  {
+    emoji: '💎',
+    title: 'Crystal Shrine',
+    desc: 'Stack a stepped temple platform with glowing pillars and a giant floating crystal gem in the center!',
+    pieces: [
+      { type: 'slab', x: 0, y: 0.14, z: 0, sx: 2.5, sy: 1, sz: 2.5, col: '#cbd5e1' },
+      { type: 'slab', x: 0, y: 0.44, z: 0, sx: 1.7, sy: 1, sz: 1.7, col: '#e2e8f0' },
+      { type: 'cylinder', x: -1.8, y: 1.4, z: -1.8, sx: 0.5, sy: 2.2, sz: 0.5, col: '#f8fafc' },
+      { type: 'cylinder', x: 1.8, y: 1.4, z: -1.8, sx: 0.5, sy: 2.2, sz: 0.5, col: '#f8fafc' },
+      { type: 'cylinder', x: -1.8, y: 1.4, z: 1.8, sx: 0.5, sy: 2.2, sz: 0.5, col: '#f8fafc' },
+      { type: 'cylinder', x: 1.8, y: 1.4, z: 1.8, sx: 0.5, sy: 2.2, sz: 0.5, col: '#f8fafc' },
+      { type: 'torus', x: 0, y: 1.9, z: 0, sx: 1.6, sy: 1.6, sz: 1.6, col: '#f2b705' },
+      { type: 'gem', x: 0, y: 2.1, z: 0, sx: 1.35, sy: 1.6, sz: 1.35, col: '#8338ec' }
+    ]
+  },
+  {
+    emoji: '🗼',
+    title: 'Coastal Lighthouse',
+    desc: 'Build a tall red-and-white striped lighthouse tower on a rocky cliff with a glowing yellow beacon!',
+    pieces: [
+      { type: 'cylinder', x: 0, y: 0.4, z: 0, sx: 2.4, sy: 0.8, sz: 2.4, col: '#6b705c' },
+      { type: 'cylinder', x: 0, y: 1.3, z: 0, sx: 1.4, sy: 1.0, sz: 1.4, col: '#e63946' },
+      { type: 'cylinder', x: 0, y: 2.35, z: 0, sx: 1.25, sy: 1.0, sz: 1.25, col: '#ffffff' },
+      { type: 'cylinder', x: 0, y: 3.4, z: 0, sx: 1.1, sy: 1.0, sz: 1.1, col: '#e63946' },
+      { type: 'sphere', x: 0, y: 4.3, z: 0, sx: 0.9, sy: 0.9, sz: 0.9, col: '#facc15' },
+      { type: 'cone', x: 0, y: 5.1, z: 0, sx: 1.15, sy: 0.9, sz: 1.15, col: '#1e1b18' }
+    ]
+  }
+];
+
+let holoGroup = null;
+let holoSlots = [];
+let activeBlueprint = null;
+let currentIdeaIdx = Math.floor(Math.random() * BLUEPRINTS_3D.length);
+
+function clearHologram() {
+  if (holoGroup && scene) {
+    scene.remove(holoGroup);
+    disposeObject3D(holoGroup);
+  }
+  holoGroup = null;
+  holoSlots = [];
+  activeBlueprint = null;
+  document.getElementById('holoBanner').classList.remove('show');
+}
+
+function updateHoloBanner() {
+  if (!activeBlueprint) return;
+  const doneCount = holoSlots.filter((s) => s.filled).length;
+  const total = holoSlots.length;
+  document.getElementById('holoBannerText').textContent =
+    `💡 ${activeBlueprint.emoji} ${activeBlueprint.title} • ${doneCount} / ${total} blocks`;
+  document.getElementById('holoBanner').classList.add('show');
+
+  if (doneCount === total && total > 0 && !activeBlueprint._celebrated) {
+    activeBlueprint._celebrated = true;
+    selPill.textContent = `🎉 You built ${activeBlueprint.title}!`;
+    if (window.launchFireworksCelebration) {
+      window.launchFireworksCelebration();
+    }
+  }
+}
+
+function fillHoloSlot(slot) {
+  if (!slot || slot.filled) return;
+  const p = slot.piece;
+  const col = p.col || currentColor;
+  const { obj } = buildObject3D(p.type, col, currentMatKind);
+  obj.position.set(p.x, p.y, p.z);
+  obj.scale.set(p.sx || 1, p.sy || 1, p.sz || 1);
+  if (p.ry) obj.rotation.y = p.ry;
+  scene.add(obj);
+  shapes.push(obj);
+  selectShape(obj);
+
+  slot.filled = true;
+  slot.wrapper.visible = false;
+  updateHoloBanner();
+}
+
+function checkProximityToHologram(movedObj) {
+  if (!holoSlots.length || !movedObj) return;
+  for (const slot of holoSlots) {
+    if (slot.filled) continue;
+    const dist = movedObj.position.distanceTo(new THREE.Vector3(slot.piece.x, slot.piece.y, slot.piece.z));
+    if (dist < 0.75) {
+      // Snap gently into the hologram slot!
+      movedObj.position.set(slot.piece.x, slot.piece.y, slot.piece.z);
+      slot.filled = true;
+      slot.wrapper.visible = false;
+      updateHoloBanner();
+      updateHelper();
+      break;
+    }
+  }
+}
+
+function showHologramBlueprint(bp) {
+  init3D();
+  clearHologram();
+  activeBlueprint = { ...bp, _celebrated: false };
+  holoGroup = new THREE.Group();
+
+  bp.pieces.forEach((p) => {
+    const { obj: sampleObj } = buildObject3D(p.type, '#38bdf8', 'matte');
+    const wrapper = new THREE.Group();
+    wrapper.position.set(p.x, p.y, p.z);
+    wrapper.scale.set(p.sx || 1, p.sy || 1, p.sz || 1);
+    if (p.ry) wrapper.rotation.y = p.ry;
+
+    let hitMesh = null;
+    sampleObj.traverse((child) => {
+      if (child.isMesh) {
+        const ghostMat = new THREE.MeshBasicMaterial({
+          color: 0x38bdf8,
+          transparent: true,
+          opacity: 0.22,
+          depthWrite: false
+        });
+        const ghost = new THREE.Mesh(child.geometry.clone(), ghostMat);
+        ghost.position.copy(child.position);
+        ghost.rotation.copy(child.rotation);
+        ghost.scale.copy(child.scale);
+        wrapper.add(ghost);
+        if (!hitMesh) hitMesh = ghost;
+
+        // Bold double-layer glowing blueprint outline
+        const edgesGeo = new THREE.EdgesGeometry(child.geometry, 18);
+        const lineOuter = new THREE.LineSegments(edgesGeo, new THREE.LineBasicMaterial({ color: 0x0284c7 }));
+        lineOuter.position.copy(child.position);
+        lineOuter.rotation.copy(child.rotation);
+        lineOuter.scale.copy(child.scale).multiplyScalar(1.018);
+        wrapper.add(lineOuter);
+
+        const lineInner = new THREE.LineSegments(edgesGeo, new THREE.LineBasicMaterial({ color: 0x00f0ff }));
+        lineInner.position.copy(child.position);
+        lineInner.rotation.copy(child.rotation);
+        lineInner.scale.copy(child.scale).multiplyScalar(1.004);
+        wrapper.add(lineInner);
+      }
+    });
+    disposeObject3D(sampleObj);
+
+    holoGroup.add(wrapper);
+    holoSlots.push({ piece: p, wrapper, ghostMesh: hitMesh, filled: false });
+  });
+
+  scene.add(holoGroup);
+  camera.position.set(7.5, 6.2, 8.8);
+  controls.target.set(0, 1.6, 0);
+  controls.update();
+  document.getElementById('toggleHoloVisBtn').textContent = 'Hide';
+  updateHoloBanner();
+  selPill.textContent = 'Tap any glowing hologram outline to place a block, or move your own blocks into it!';
+}
+
+// Hook manual nudge to also auto-match hologram slots
+const origNudge = nudgeSelected;
+document.getElementById('nudgeLeft').onclick = () => { origNudge(-1, 0, 0); checkProximityToHologram(selected); };
+document.getElementById('nudgeRight').onclick = () => { origNudge(1, 0, 0); checkProximityToHologram(selected); };
+document.getElementById('nudgeBack').onclick = () => { origNudge(0, 0, -1); checkProximityToHologram(selected); };
+document.getElementById('nudgeFwd').onclick = () => { origNudge(0, 0, 1); checkProximityToHologram(selected); };
+document.getElementById('nudgeUpY').onclick = () => { origNudge(0, 1, 0); checkProximityToHologram(selected); };
+document.getElementById('nudgeDownY').onclick = () => { origNudge(0, -1, 0); checkProximityToHologram(selected); };
+
+function renderIdeaModalCard() {
+  const bp = BLUEPRINTS_3D[currentIdeaIdx];
+  document.getElementById('idea3dEmoji').textContent = bp.emoji;
+  document.getElementById('idea3dTitle').textContent = bp.title;
+  document.getElementById('idea3dDesc').textContent = bp.desc;
+  document.getElementById('idea3dCount').textContent = `${bp.pieces.length} glowing hologram pieces`;
+}
+
+document.getElementById('ideas3dBtn').onclick = () => {
+  renderIdeaModalCard();
+  document.getElementById('leftPanel').classList.remove('open');
+  document.getElementById('ideas3dModal').classList.add('open');
+};
+document.getElementById('nextIdea3dBtn').onclick = () => {
+  currentIdeaIdx = (currentIdeaIdx + 1) % BLUEPRINTS_3D.length;
+  renderIdeaModalCard();
+};
+document.getElementById('acceptIdea3dBtn').onclick = () => {
+  const bp = BLUEPRINTS_3D[currentIdeaIdx];
+  document.getElementById('ideas3dModal').classList.remove('open');
+  showHologramBlueprint(bp);
+};
+document.getElementById('declineIdea3dBtn').onclick = () => {
+  document.getElementById('ideas3dModal').classList.remove('open');
+};
+document.getElementById('closeIdeas3dBtn').onclick = () => {
+  document.getElementById('ideas3dModal').classList.remove('open');
+};
+document.getElementById('toggleHoloVisBtn').onclick = () => {
+  if (!holoGroup) return;
+  holoGroup.visible = !holoGroup.visible;
+  document.getElementById('toggleHoloVisBtn').textContent = holoGroup.visible ? 'Hide' : 'Show';
+};
+document.getElementById('clearHoloBtn').onclick = () => clearHologram();
 </script>
 </body>
 </html>
