@@ -3194,8 +3194,12 @@ function buildObject3D(type, colorHex, matKind) {
     g.add(part(new THREE.BoxGeometry(0.52, 0.22, 0.55), c, 0, 1.38, 0.85, 0.12, 0, 0, true)); // jaw
     g.add(part(new THREE.BoxGeometry(0.32, 0.95, 0.4), c, -0.32, 0.48, -0.05, 0, 0, 0, true)); // L leg
     g.add(part(new THREE.BoxGeometry(0.32, 0.95, 0.4), c, 0.32, 0.48, -0.05, 0, 0, 0, true)); // R leg
-    g.add(part(new THREE.BoxGeometry(0.14, 0.34, 0.22), c, -0.42, 1.15, 0.48, -0.5, 0, 0, true)); // tiny L arm
-    g.add(part(new THREE.BoxGeometry(0.14, 0.34, 0.22), c, 0.42, 1.15, 0.48, -0.5, 0, 0, true)); // tiny R arm
+    const lArm = part(new THREE.BoxGeometry(0.14, 0.34, 0.22), c, -0.42, 1.15, 0.48, -0.5, 0, 0, true);
+    lArm.userData.frontLeg = 'left';
+    g.add(lArm);
+    const rArm = part(new THREE.BoxGeometry(0.14, 0.34, 0.22), c, 0.42, 1.15, 0.48, -0.5, 0, 0, true);
+    rArm.userData.frontLeg = 'right';
+    g.add(rArm);
     g.add(part(new THREE.ConeGeometry(0.35, 1.35, 6), c, 0, 0.92, -1.05, -Math.PI / 2.2, 0, 0, true)); // tail
     g.add(part(new THREE.SphereGeometry(0.08, 12, 10), '#111111', -0.32, 1.88, 0.88)); // eyes
     g.add(part(new THREE.SphereGeometry(0.08, 12, 10), '#111111', 0.32, 1.88, 0.88));
@@ -3207,7 +3211,9 @@ function buildObject3D(type, colorHex, matKind) {
     body.scale.set(0.82, 0.78, 1.35);
     g.add(body);
     [[-0.34, 0.44], [0.34, 0.44], [-0.34, -0.46], [0.34, -0.46]].forEach(([x, z]) => {
-      g.add(part(new THREE.CylinderGeometry(0.16, 0.19, 0.82, 14), c, x, 0.41, z, 0, 0, 0, true));
+      const leg = part(new THREE.CylinderGeometry(0.16, 0.19, 0.82, 14), c, x, 0.41, z, 0, 0, 0, true);
+      if (z > 0) leg.userData.frontLeg = x > 0 ? 'right' : 'left';
+      g.add(leg);
     });
     // Tall graceful neck + head
     g.add(part(new THREE.CylinderGeometry(0.16, 0.28, 1.75, 14), c, 0, 1.9, 0.84, 0.26, 0, 0, true));
@@ -3226,7 +3232,9 @@ function buildObject3D(type, colorHex, matKind) {
     body.scale.set(0.82, 0.84, 1.38);
     g.add(body);
     [[-0.34, 0.44], [0.34, 0.44], [-0.34, -0.46], [0.34, -0.46]].forEach(([x, z]) => {
-      g.add(part(new THREE.CylinderGeometry(0.15, 0.18, 0.64, 12), c, x, 0.32, z, 0, 0, 0, true));
+      const leg = part(new THREE.CylinderGeometry(0.15, 0.18, 0.64, 12), c, x, 0.32, z, 0, 0, 0, true);
+      if (z > 0) leg.userData.frontLeg = x > 0 ? 'right' : 'left';
+      g.add(leg);
     });
     // Low neck & small head
     g.add(part(new THREE.CylinderGeometry(0.14, 0.22, 0.52, 12), c, 0, 0.82, 0.92, 1.15, 0, 0, true));
@@ -3257,7 +3265,9 @@ function buildObject3D(type, colorHex, matKind) {
     body.scale.set(0.88, 0.78, 1.32);
     g.add(body);
     [[-0.36, 0.36], [0.36, 0.36], [-0.36, -0.5], [0.36, -0.5]].forEach(([x, z]) => {
-      g.add(part(new THREE.CylinderGeometry(0.16, 0.19, 0.66, 12), c, x, 0.33, z, 0, 0, 0, true));
+      const leg = part(new THREE.CylinderGeometry(0.16, 0.19, 0.66, 12), c, x, 0.33, z, 0, 0, 0, true);
+      if (z > 0) leg.userData.frontLeg = x > 0 ? 'right' : 'left';
+      g.add(leg);
     });
     // Wide armored frill + head + snout
     const frill = part(new THREE.CylinderGeometry(0.58, 0.54, 0.14, 16), c, 0, 1.18, 0.68, Math.PI / 2.3, 0, 0, true);
@@ -3303,8 +3313,15 @@ function buildObject3D(type, colorHex, matKind) {
     const body = part(new THREE.BoxGeometry(0.6, 0.56, 1.18), bodyCol, 0, 0.92, 0, 0, 0, 0, true);
     g.add(body);
     [[-0.2, 0.42], [0.2, 0.42], [-0.2, -0.44], [0.2, -0.44]].forEach(([x, z]) => {
-      g.add(part(new THREE.CylinderGeometry(0.085, 0.075, 0.62, 12), bodyCol, x, 0.42, z, 0, 0, 0, true));
-      g.add(part(new THREE.CylinderGeometry(0.082, 0.09, 0.14, 12), '#fbbf24', x, 0.07, z)); // golden hoof
+      const leg = part(new THREE.CylinderGeometry(0.085, 0.075, 0.62, 12), bodyCol, x, 0.42, z, 0, 0, 0, true);
+      const hoof = part(new THREE.CylinderGeometry(0.082, 0.09, 0.14, 12), '#fbbf24', x, 0.07, z); // golden hoof
+      if (z > 0) {
+        const side = x > 0 ? 'right' : 'left';
+        leg.userData.frontLeg = side;
+        hoof.userData.frontLeg = side;
+      }
+      g.add(leg);
+      g.add(hoof);
     });
     // Arched neck + head + snout + cute ears
     g.add(part(new THREE.CylinderGeometry(0.15, 0.22, 0.72, 14), bodyCol, 0, 1.38, 0.5, 0.32, 0, 0, true));
@@ -3346,8 +3363,15 @@ function buildObject3D(type, colorHex, matKind) {
     body.scale.set(0.9, 0.85, 1.25);
     g.add(body);
     [[-0.16, 0.24], [0.16, 0.24], [-0.16, -0.26], [0.16, -0.26]].forEach(([x, z]) => {
-      g.add(part(new THREE.CylinderGeometry(0.07, 0.065, 0.32, 10), bodyCol, x, 0.22, z, 0, 0, 0, true));
-      g.add(part(new THREE.CylinderGeometry(0.068, 0.074, 0.09, 10), '#f472b6', x, 0.045, z));
+      const leg = part(new THREE.CylinderGeometry(0.07, 0.065, 0.32, 10), bodyCol, x, 0.22, z, 0, 0, 0, true);
+      const hoof = part(new THREE.CylinderGeometry(0.068, 0.074, 0.09, 10), '#f472b6', x, 0.045, z);
+      if (z > 0) {
+        const side = x > 0 ? 'right' : 'left';
+        leg.userData.frontLeg = side;
+        hoof.userData.frontLeg = side;
+      }
+      g.add(leg);
+      g.add(hoof);
     });
     // Big adorable head + rosy cheeks + sparkly eyes + tiny golden horn
     g.add(part(new THREE.SphereGeometry(0.32, 18, 14), bodyCol, 0, 0.94, 0.4, 0, 0, 0, true));
@@ -3378,7 +3402,9 @@ function buildObject3D(type, colorHex, matKind) {
     g.add(part(new THREE.BoxGeometry(0.14, 0.38, 0.22), '#6b4423', -0.3, 0.98, 0.5, 0, 0, 0.15)); // ears
     g.add(part(new THREE.BoxGeometry(0.14, 0.38, 0.22), '#6b4423', 0.3, 0.98, 0.5, 0, 0, -0.15));
     [[-0.22, 0.35], [0.22, 0.35], [-0.22, -0.38], [0.22, -0.38]].forEach(([x, z]) => {
-      g.add(part(new THREE.CylinderGeometry(0.1, 0.1, 0.45, 12), c, x, 0.225, z, 0, 0, 0, true));
+      const leg = part(new THREE.CylinderGeometry(0.1, 0.1, 0.45, 12), c, x, 0.225, z, 0, 0, 0, true);
+      if (z > 0) leg.userData.frontLeg = x > 0 ? 'right' : 'left';
+      g.add(leg);
     });
     g.add(part(new THREE.CylinderGeometry(0.07, 0.09, 0.48, 10), c, 0, 0.88, -0.65, -0.6, 0, 0, true)); // tail
     g.add(part(new THREE.SphereGeometry(0.055, 10, 8), '#111111', -0.15, 1.14, 0.82));
@@ -3391,7 +3417,9 @@ function buildObject3D(type, colorHex, matKind) {
     g.add(part(new THREE.ConeGeometry(0.12, 0.26, 4), c, -0.18, 1.28, 0.46, 0, 0, 0.18, true));
     g.add(part(new THREE.ConeGeometry(0.12, 0.26, 4), c, 0.18, 1.28, 0.46, 0, 0, -0.18, true));
     [[-0.18, 0.32], [0.18, 0.32], [-0.18, -0.34], [0.18, -0.34]].forEach(([x, z]) => {
-      g.add(part(new THREE.CylinderGeometry(0.08, 0.08, 0.4, 12), c, x, 0.2, z, 0, 0, 0, true));
+      const leg = part(new THREE.CylinderGeometry(0.08, 0.08, 0.4, 12), c, x, 0.2, z, 0, 0, 0, true);
+      if (z > 0) leg.userData.frontLeg = x > 0 ? 'right' : 'left';
+      g.add(leg);
     });
     g.add(part(new THREE.CylinderGeometry(0.06, 0.07, 0.72, 10), c, 0, 0.95, -0.56, -0.25, 0, 0, true));
     g.add(part(new THREE.SphereGeometry(0.05, 10, 8), '#111111', -0.12, 1.02, 0.76));
@@ -3636,13 +3664,13 @@ function buildObject3D(type, colorHex, matKind) {
   } else if (type === 'bow') {
     label = 'Bow';
     const c = colorHex;
-    // Curved wooden bow limbs + bowstring + arrow
-    g.add(part(new THREE.TorusGeometry(0.62, 0.045, 10, 22, Math.PI * 0.92), '#92400e', 0, 0.66, -0.08, 0, 0, -Math.PI * 0.46, true));
-    g.add(part(new THREE.CylinderGeometry(0.012, 0.012, 1.2, 8), '#f8fafc', 0, 0.66, -0.14)); // bowstring
+    // Curved wooden bow limbs arching forward (+Z) + bowstring + arrow
+    g.add(part(new THREE.TorusGeometry(0.62, 0.045, 10, 22, Math.PI * 0.92), '#92400e', 0, 0.66, -0.14, 0, -Math.PI / 2, -Math.PI * 0.46, true));
+    g.add(part(new THREE.CylinderGeometry(0.014, 0.014, 1.2, 8), '#f8fafc', 0, 0.66, -0.14)); // bowstring
     // Loaded arrow pointing forward (+Z)
-    g.add(part(new THREE.CylinderGeometry(0.022, 0.022, 1.05, 8), '#d97706', 0, 0.66, 0.22, Math.PI / 2, 0, 0));
-    g.add(part(new THREE.ConeGeometry(0.07, 0.2, 4), '#e2e8f0', 0, 0.66, 0.8, Math.PI / 2, 0, 0)); // arrowhead
-    g.add(part(new THREE.BoxGeometry(0.14, 0.08, 0.16), '#ef4444', 0, 0.66, -0.26)); // fletching
+    g.add(part(new THREE.CylinderGeometry(0.022, 0.022, 1.05, 8), '#d97706', 0, 0.66, 0.28, Math.PI / 2, 0, 0));
+    g.add(part(new THREE.ConeGeometry(0.07, 0.2, 4), '#e2e8f0', 0, 0.66, 0.86, Math.PI / 2, 0, 0)); // arrowhead
+    g.add(part(new THREE.BoxGeometry(0.14, 0.08, 0.16), '#ef4444', 0, 0.66, -0.22)); // fletching
   } else if (type === 'axe') {
     label = 'Battle Axe';
     const c = colorHex;
@@ -3857,27 +3885,54 @@ function updateHelper() {
   countLabel.textContent = `${shapes.length} ${shapes.length === 1 ? 'item' : 'items'}`;
 }
 
+const WEAPON_GRIPS = {
+  sword:      [0, -0.28, 0],
+  shield:     [0, -0.56, 0.08],
+  wand:       [0, -0.24, 0],
+  bow:        [0, -0.66, -0.46],
+  axe:        [0, -0.44, 0],
+  trident:    [0, -0.52, 0],
+  machinegun: [0, -0.22, 0.16],
+};
+
 const WEAPON_MOUNTS = {
-  person:       { pos: [0.54, 0.88, 0.22], rot: [0.25, 0, -0.18], scale: 0.72, shieldPos: [-0.56, 1.02, 0.28], shieldRot: [0, 0.2, 0] },
-  robot:        { pos: [0.6, 0.92, 0.24],  rot: [0.25, 0, -0.18], scale: 0.76, shieldPos: [-0.62, 1.06, 0.28], shieldRot: [0, 0.2, 0] },
-  knight:       { pos: [0.56, 0.88, 0.24], rot: [0.25, 0, -0.18], scale: 0.76, shieldPos: [-0.58, 1.02, 0.28], shieldRot: [0, 0.2, 0] },
-  astronaut:    { pos: [0.56, 0.88, 0.24], rot: [0.25, 0, -0.18], scale: 0.74, shieldPos: [-0.58, 1.02, 0.28], shieldRot: [0, 0.2, 0] },
-  trex:         { pos: [0.52, 1.12, 0.64], rot: [0.35, 0, -0.2],  scale: 0.84, shieldPos: [-0.54, 1.15, 0.64], shieldRot: [0, 0.25, 0] },
-  bronto:       { pos: [0.28, 2.64, 1.32], rot: [0.45, 0, -0.3],  scale: 0.8,  shieldPos: [-0.34, 2.58, 1.28], shieldRot: [0, 0.25, 0] },
-  stego:        { pos: [0.28, 0.72, 1.36], rot: [0.4, 0, -0.3],   scale: 0.76, shieldPos: [-0.34, 0.78, 1.3],  shieldRot: [0, 0.25, 0] },
-  tricera:      { pos: [0.38, 0.92, 1.34], rot: [0.35, 0, -0.28], scale: 0.82, shieldPos: [-0.42, 0.96, 1.3],  shieldRot: [0, 0.25, 0] },
-  ptero:        { pos: [0.32, 0.86, 0.44], rot: [0.45, 0, -0.25], scale: 0.72, shieldPos: [-0.34, 0.92, 0.44], shieldRot: [0, 0.2, 0] },
-  unicorn:      { pos: [0.44, 1.62, 0.84], rot: [0.25, 0, -0.22], scale: 0.78, shieldPos: [-0.46, 1.56, 0.8],  shieldRot: [0, 0.2, 0] },
-  pegacorn:     { pos: [0.44, 1.62, 0.84], rot: [0.25, 0, -0.22], scale: 0.78, shieldPos: [-0.46, 1.56, 0.8],  shieldRot: [0, 0.2, 0] },
-  baby_unicorn: { pos: [0.36, 1.12, 0.56], rot: [0.25, 0, -0.22], scale: 0.54, shieldPos: [-0.38, 1.08, 0.54], shieldRot: [0, 0.2, 0] },
-  dog:          { pos: [0.28, 0.9, 0.94],  rot: [0.4, 0, -0.3],   scale: 0.58, shieldPos: [-0.32, 0.92, 0.9],  shieldRot: [0, 0.2, 0] },
-  cat:          { pos: [0.26, 0.88, 0.76], rot: [0.4, 0, -0.3],   scale: 0.54, shieldPos: [-0.3, 0.9, 0.74],   shieldRot: [0, 0.2, 0] },
+  person:       { pos: [0.50, 0.82, 0.10], rot: [0.35, 0, -0.1],  scale: 0.72, shieldPos: [-0.52, 0.96, 0.24], shieldRot: [0, 0.2, 0] },
+  robot:        { pos: [0.54, 0.84, 0.12], rot: [0.35, 0, -0.1],  scale: 0.76, shieldPos: [-0.58, 1.0, 0.26],  shieldRot: [0, 0.2, 0] },
+  knight:       { pos: [0.52, 0.82, 0.12], rot: [0.35, 0, -0.1],  scale: 0.76, shieldPos: [-0.54, 0.96, 0.26], shieldRot: [0, 0.2, 0] },
+  astronaut:    { pos: [0.52, 0.82, 0.12], rot: [0.35, 0, -0.1],  scale: 0.74, shieldPos: [-0.54, 0.96, 0.26], shieldRot: [0, 0.2, 0] },
+  trex:         { pos: [0.46, 1.12, 0.76], rot: [0.35, 0, -0.12], scale: 0.84, shieldPos: [-0.48, 1.14, 0.74], shieldRot: [0, 0.22, 0],
+                  arm: { shoulder: [0.38, 1.24, 0.36], shieldShoulder: [-0.38, 1.24, 0.36], r: 0.085, handR: 0.11 } },
+  bronto:       { pos: [0.44, 1.06, 0.98], rot: [0.32, 0, -0.12], scale: 0.82, shieldPos: [-0.46, 1.06, 0.94], shieldRot: [0, 0.22, 0],
+                  arm: { shoulder: [0.34, 0.9, 0.42], shieldShoulder: [-0.34, 0.9, 0.42], r: 0.14, handR: 0.16 } },
+  stego:        { pos: [0.46, 0.92, 0.96], rot: [0.32, 0, -0.12], scale: 0.78, shieldPos: [-0.48, 0.92, 0.92], shieldRot: [0, 0.22, 0],
+                  arm: { shoulder: [0.34, 0.78, 0.42], shieldShoulder: [-0.34, 0.78, 0.42], r: 0.13, handR: 0.15 } },
+  tricera:      { pos: [0.5, 0.92, 0.92],  rot: [0.32, 0, -0.12], scale: 0.82, shieldPos: [-0.52, 0.92, 0.88], shieldRot: [0, 0.22, 0],
+                  arm: { shoulder: [0.36, 0.78, 0.34], shieldShoulder: [-0.36, 0.78, 0.34], r: 0.14, handR: 0.16 } },
+  ptero:        { pos: [0.34, 0.92, 0.56], rot: [0.35, 0, -0.15], scale: 0.72, shieldPos: [-0.36, 0.94, 0.54], shieldRot: [0, 0.2, 0],
+                  arm: { shoulder: [0.18, 1.0, 0.16], shieldShoulder: [-0.18, 1.0, 0.16], r: 0.055, handR: 0.085, fixedArmColor: '#e9c46a', hoofColor: '#e9c46a' } },
+  unicorn:      { pos: [0.36, 1.08, 0.9],  rot: [0.3, 0, -0.1],   scale: 0.78, shieldPos: [-0.38, 1.06, 0.84], shieldRot: [0, 0.2, 0],
+                  arm: { shoulder: [0.22, 0.92, 0.42], shieldShoulder: [-0.22, 0.92, 0.42], r: 0.082, handR: 0.105, defaultBodyCol: '#ffffff', hoofColor: '#fbbf24' } },
+  pegacorn:     { pos: [0.36, 1.08, 0.9],  rot: [0.3, 0, -0.1],   scale: 0.78, shieldPos: [-0.38, 1.06, 0.84], shieldRot: [0, 0.2, 0],
+                  arm: { shoulder: [0.22, 0.92, 0.42], shieldShoulder: [-0.22, 0.92, 0.42], r: 0.082, handR: 0.105, defaultBodyCol: '#ffffff', hoofColor: '#fbbf24' } },
+  baby_unicorn: { pos: [0.3, 0.66, 0.58],  rot: [0.3, 0, -0.1],   scale: 0.54, shieldPos: [-0.32, 0.64, 0.54], shieldRot: [0, 0.2, 0],
+                  arm: { shoulder: [0.16, 0.52, 0.24], shieldShoulder: [-0.16, 0.52, 0.24], r: 0.068, handR: 0.088, defaultBodyCol: '#fff1f2', hoofColor: '#f472b6' } },
+  dog:          { pos: [0.34, 0.72, 0.78], rot: [0.32, 0, -0.12], scale: 0.58, shieldPos: [-0.36, 0.72, 0.74], shieldRot: [0, 0.2, 0],
+                  arm: { shoulder: [0.22, 0.56, 0.34], shieldShoulder: [-0.22, 0.56, 0.34], r: 0.09, handR: 0.11 } },
+  cat:          { pos: [0.3, 0.66, 0.68],  rot: [0.32, 0, -0.12], scale: 0.54, shieldPos: [-0.32, 0.66, 0.64], shieldRot: [0, 0.2, 0],
+                  arm: { shoulder: [0.18, 0.52, 0.3], shieldShoulder: [-0.18, 0.52, 0.3], r: 0.075, handR: 0.095 } },
 };
 
 function equipWeaponOnObject(target, weaponType) {
   if (!target || !target.userData) return;
   const mountSpec = WEAPON_MOUNTS[target.userData.type];
   if (!mountSpec) return;
+
+  // Restore any hidden standing front legs first
+  target.traverse((child) => {
+    if (child.userData && child.userData.frontLeg) {
+      child.visible = true;
+    }
+  });
 
   if (target.userData.heldWeaponGroup) {
     target.remove(target.userData.heldWeaponGroup);
@@ -3891,25 +3946,87 @@ function equipWeaponOnObject(target, weaponType) {
     return;
   }
 
+  const isShield = weaponType === 'shield';
+  const sideToLift = isShield ? 'left' : 'right';
+  const handPos = isShield ? mountSpec.shieldPos : mountSpec.pos;
+  const handRot = isShield ? mountSpec.shieldRot : (weaponType === 'machinegun' || weaponType === 'bow' ? [0, 0, 0] : mountSpec.rot);
+
+  const holderGroup = new THREE.Group();
+
+  // For Dinosaurs, Unicorns, Dogs, and Cats: lift their front leg up into a gripping arm + paw/hoof!
+  if (mountSpec.arm) {
+    target.traverse((child) => {
+      if (child.userData && child.userData.frontLeg === sideToLift) {
+        child.visible = false;
+      }
+    });
+
+    const armSpec = mountSpec.arm;
+    const sArr = isShield ? armSpec.shieldShoulder : armSpec.shoulder;
+    const startV = new THREE.Vector3(sArr[0], sArr[1], sArr[2]);
+    const endV = new THREE.Vector3(handPos[0], handPos[1], handPos[2]);
+    const dirV = new THREE.Vector3().subVectors(endV, startV);
+    const armLen = Math.max(0.1, dirV.length());
+    const midV = new THREE.Vector3().addVectors(startV, endV).multiplyScalar(0.5);
+
+    // Match the character's current body color (so recoloring the dino/unicorn recolors its raised arm too!)
+    let bodyColor = armSpec.fixedArmColor || armSpec.defaultBodyCol || target.userData.colorHex || currentColor;
+    if (!armSpec.fixedArmColor) {
+      target.traverse((child) => {
+        if (child.isMesh && child.userData && child.userData.primaryColor && child.material && child.material.color) {
+          bodyColor = '#' + child.material.color.getHexString();
+        }
+      });
+    }
+    const charMatKind = target.userData.matKind || 'matte';
+
+    const armMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(armSpec.r * 0.88, armSpec.r, armLen, 12),
+      createMaterial(bodyColor, charMatKind)
+    );
+    armMesh.position.copy(midV);
+    armMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dirV.clone().normalize());
+    armMesh.castShadow = true;
+    armMesh.receiveShadow = true;
+    armMesh.userData.primaryColor = !armSpec.fixedArmColor;
+    armMesh.userData.fixedColor = armSpec.fixedArmColor || null;
+    holderGroup.add(armMesh);
+
+    // Gripping paw / claw / golden hoof wrapped right around the weapon handle!
+    const pawCol = armSpec.hoofColor || bodyColor;
+    const pawMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(armSpec.handR, 12, 10),
+      createMaterial(pawCol, charMatKind)
+    );
+    pawMesh.position.copy(endV);
+    pawMesh.castShadow = true;
+    pawMesh.receiveShadow = true;
+    pawMesh.userData.primaryColor = !armSpec.hoofColor && !armSpec.fixedArmColor;
+    pawMesh.userData.fixedColor = armSpec.hoofColor || armSpec.fixedArmColor || null;
+    holderGroup.add(pawMesh);
+  }
+
+  // Build weapon and center its exact grip right inside the hand/paw/hoof!
   const { obj: wGroup } = buildObject3D(weaponType, currentColor, target.userData.matKind || 'glossy');
-  // Keep held weapon's own colors when recoloring the character body
   wGroup.traverse((child) => {
     if (child.isMesh) {
       child.userData.primaryColor = false;
       child.userData.fixedColor = '#' + child.material.color.getHexString();
     }
   });
+  const grip = WEAPON_GRIPS[weaponType] || [0, -0.25, 0];
+  wGroup.position.set(grip[0], grip[1], grip[2]);
 
-  const isShield = weaponType === 'shield';
-  const p = isShield ? mountSpec.shieldPos : mountSpec.pos;
-  const r = isShield ? mountSpec.shieldRot : (weaponType === 'machinegun' ? [0, 0, 0] : mountSpec.rot);
-  wGroup.position.set(p[0], p[1], p[2]);
-  wGroup.rotation.set(r[0], r[1], r[2]);
-  wGroup.scale.setScalar(mountSpec.scale);
+  const weaponPivot = new THREE.Group();
+  weaponPivot.position.set(handPos[0], handPos[1], handPos[2]);
+  weaponPivot.rotation.set(handRot[0], handRot[1], handRot[2]);
+  weaponPivot.scale.setScalar(mountSpec.scale);
+  weaponPivot.add(wGroup);
+  holderGroup.add(weaponPivot);
 
-  target.add(wGroup);
+  target.add(holderGroup);
   target.userData.heldWeapon = weaponType;
-  target.userData.heldWeaponGroup = wGroup;
+  target.userData.heldWeaponGroup = holderGroup;
   if (target === selected) updateHelper();
 }
 
